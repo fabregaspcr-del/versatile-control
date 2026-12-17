@@ -195,18 +195,18 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
   <button class="salvar" id="config-salvar">Salvar taxas</button>
   <button class="apagar" id="btn-exemplos-apagar">Apagar pedidos de exemplo</button>
   <button class="apagar" id="btn-trocar-senha">Trocar senha de acesso</button>
-  <p class="nota">Versão 12 · Atalhos Shopee/TikTok/Nuvemshop tentam abrir o app pelo link direto do toque; se não abrir, cai no navegador em pedidos. Se algo parecer antigo, feche e abra de novo pelo link com ?v=12 no final.</p>
+  <p class="nota">Versão 13 · TikTok abre o app Seller; Shopee e Nuvemshop abrem pedidos no navegador (sem caminho público para o app Seller). Se algo parecer antigo, feche e abra de novo pelo link com ?v=13 no final.</p>
 </div></div>
 
-<script src="config.js?v=12"></script>
+<script src="config.js?v=13"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 "use strict";
 const CANAIS = {
-  shopee:{nome:"Shopee", url:"https://seller.shopee.com.br/portal/sale/order", appUrl:"shopeebr://", taxa:20},
+  shopee:{nome:"Shopee", url:"https://seller.shopee.com.br/portal/sale/order", sub:"pedidos no navegador", taxa:20},
   mercadolivre:{nome:"Mercado Livre", url:"https://www.mercadolivre.com.br/vendas/omni/lista", mesmaGuia:true, sub:"vendas / etiqueta", reserva:"Se cair na tela do app: app > Mais > Vendas", taxa:14},
-  tiktok:{nome:"TikTok Shop", url:"https://seller-br.tiktok.com/order", appUrl:"ttseller://", taxa:14},
-  nuvemshop:{nome:"Nuvemshop", url:"https://versatilestoree.lojavirtualnuvem.com.br/admin/v2/orders", appUrl:"nuvemshop://", taxa:0},
+  tiktok:{nome:"TikTok Shop", url:"https://seller-br.tiktok.com/order", appUrl:"ttseller://", sub:"abre app Seller", taxa:14},
+  nuvemshop:{nome:"Nuvemshop", url:"https://versatilestoree.lojavirtualnuvem.com.br/admin/v2/orders", sub:"pedidos no navegador", taxa:0},
   whatsapp:{nome:"WhatsApp", url:"https://web.whatsapp.com", taxa:0}
 };
 const TIPOS = {pronta:"Pronta entrega", personalizado:"Personalizado", revendedor:"Revendedor"};
