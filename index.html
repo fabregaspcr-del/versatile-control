@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111111">
 <title>Versatile Control</title>
-<link rel="manifest" href="manifest.json?v=14">
+<link rel="manifest" href="manifest.json?v=15">
 <meta http-equiv="Cache-Control" content="no-cache">
 <link rel="icon" href="logo-vs-simbolo.png">
 <link rel="apple-touch-icon" href="logo-vs-simbolo.png">
@@ -124,7 +124,7 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
   <img src="logo-vs-simbolo.png" alt="Versatile">
   <div class="logo-txt"><b>VERSATILE</b><span>CONTROL</span></div>
   <div class="sp"></div>
-  <button class="icon-btn" id="btn-config">Taxas</button>
+  <button class="icon-btn" id="btn-config">Taxas e custos</button>
   <button class="icon-btn" id="btn-sair">Sair</button>
 </div></header>
 
@@ -172,6 +172,10 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
   </div>
   <input id="f-prazo" type="date" class="oculto" style="margin-top:10px">
   <div class="grid2">
+    <div><label>Produto (custo automático)</label><select id="f-produto"></select></div>
+    <div><label>Quantidade (peças)</label><input id="f-qtd" type="number" inputmode="numeric" step="1" min="1" value="1"></div>
+  </div>
+  <div class="grid2">
     <div><label>Valor da venda (R$)</label><input id="f-venda" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00"></div>
     <div><label>Custo (R$)</label><input id="f-custo" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00"></div>
   </div>
@@ -189,16 +193,19 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
 <!-- CONFIG TAXAS -->
 <div class="sheet" id="sheet-config"><div class="inner">
   <button class="fechar" data-fechar>Fechar</button>
-  <h3>Taxa padrão por canal</h3>
+  <h3>Taxas e custos</h3>
   <p class="nota">Usada para preencher a taxa sozinha no cadastro e calcular a sobra. Você pode ajustar em cada pedido.</p>
   <div id="config-campos"></div>
-  <button class="salvar" id="config-salvar">Salvar taxas</button>
+  <h3 style="margin-top:26px">Custo por produto (R$ por peça)</h3>
+  <p class="nota">Pedido automático ou manual casa o produto pelo nome e já entra com custo x quantidade. Você pode ajustar o custo em cada pedido.</p>
+  <div id="config-custos"></div>
+  <button class="salvar" id="config-salvar">Salvar taxas e custos</button>
   <button class="apagar" id="btn-exemplos-apagar">Apagar pedidos de exemplo</button>
   <button class="apagar" id="btn-trocar-senha">Trocar senha de acesso</button>
-  <p class="nota">Versão 14 · TikTok abre o app Seller. Shopee, Mercado Livre e Nuvemshop abrem direto pedidos/etiqueta no navegador, sem desvio. Se algo parecer antigo, feche e abra de novo pelo link com ?v=14 no final.</p>
+  <p class="nota">Versão 15 · Custo automático por produto: pedido que cai já entra com custo e lucro calculados. Edite os custos aqui em Taxas e custos.</p>
 </div></div>
 
-<script src="config.js?v=14"></script>
+<script src="config.js?v=15"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 "use strict";
@@ -211,7 +218,22 @@ const CANAIS = {
 };
 const TIPOS = {pronta:"Pronta entrega", personalizado:"Personalizado", revendedor:"Revendedor"};
 const ETAPAS = {arte:"Arte", producao:"Produção", aguardando_etiqueta:"Aguardando etiqueta", separado:"Separado", despachado:"Despachado", cancelado:"Cancelado"};
-const LS = {pedidos:"vc_pedidos_v1", taxas:"vc_taxas_v1", senha:"vc_senha_hash_v1", sessao:"vc_sessao_v1", vistos:"vc_vistos_v2"};
+/* Custos confirmados pelo Fabricio em 2026-12-17 (R$ por peça).
+   Ordem importa: personalizado/premium antes da versão lisa. */
+const CUSTOS_PADRAO = [
+  {chave:"premium_personalizada", nome:"Premium personalizada", custo:32, termos:["premium"]},
+  {chave:"polo_personalizada", nome:"Polo personalizada", custo:30, termos:["polo"], exige:["personaliz"]},
+  {chave:"dry_personalizada", nome:"Dry Fit personalizada", custo:17, termos:["dry"], exige:["personaliz"]},
+  {chave:"segunda_pele", nome:"Segunda pele", custo:29, termos:["segunda pele"]},
+  {chave:"oversized", nome:"Oversized lisa", custo:28, termos:["oversized"]},
+  {chave:"moletom", nome:"Moletom canguru", custo:43, termos:["moletom"]},
+  {chave:"polo_lisa", nome:"Polo lisa", custo:22, termos:["polo"]},
+  {chave:"dry_lisa", nome:"Dry Fit lisa", custo:14, termos:["dry"]},
+  {chave:"algodao", nome:"Algodão 30.1", custo:14, termos:["algodao","30.1","30 1"]},
+  {chave:"bone", nome:"Boné", custo:11, termos:["bone"]}
+];
+const norm = t => String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const LS = {pedidos:"vc_pedidos_v1", taxas:"vc_taxas_v1", senha:"vc_senha_hash_v1", sessao:"vc_sessao_v1", vistos:"vc_vistos_v2", custos:"vc_custos_v1"};
 const $ = id => document.getElementById(id);
 const brl = v => (Number(v)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const hojeISO = (add=0)=>{const d=new Date();d.setDate(d.getDate()+add);return d.toISOString().slice(0,10);};
@@ -238,6 +260,8 @@ function agendarFallback(k){
 
 let pedidos = JSON.parse(localStorage.getItem(LS.pedidos)||"[]");
 let taxas = Object.assign(Object.fromEntries(Object.entries(CANAIS).map(([k,v])=>[k,v.taxa])), JSON.parse(localStorage.getItem(LS.taxas)||"{}"));
+let custos = CUSTOS_PADRAO.map(c=>({...c, custo:+(JSON.parse(localStorage.getItem(LS.custos)||"{}")[c.chave] ?? c.custo)}));
+const salvarCustosLocal = ()=> localStorage.setItem(LS.custos, JSON.stringify(Object.fromEntries(custos.map(c=>[c.chave,c.custo]))));
 let filtro = "abertos", editando = null, tipoSel = "pronta", prazoSel = "hoje", criandoConta = false;
 
 /* Banco real (Supabase/Lovable Cloud) quando config.js estiver preenchido.
@@ -252,11 +276,11 @@ const tipoApp = t => t==="pronta_entrega" ? "pronta" : t;
 function linhaBanco(p){ return {owner_id:usuario.id, canal:p.canal, id_pedido_externo:p.id_pedido_externo||"",
   cliente:p.cliente||null, tipo:tipoBanco(p.tipo), etapa:p.etapa, prazo_postagem:p.prazo_postagem||null,
   valor_venda:p.valor_venda||0, custo:p.custo||0, taxa:p.taxa||0, frete:p.frete||0,
-  observacao:p.observacao||null, exemplo:!!p.exemplo}; }
+  observacao:p.observacao||null, exemplo:!!p.exemplo, payload_bruto:p.payload_bruto||null}; }
 function linhaApp(r){ return {id:r.id, canal:r.canal, id_pedido_externo:r.id_pedido_externo||"",
   cliente:r.cliente||"", tipo:tipoApp(r.tipo), etapa:r.etapa, prazo_postagem:r.prazo_postagem||"",
   valor_venda:+r.valor_venda||0, custo:+r.custo||0, taxa:+r.taxa||0, frete:+r.frete||0,
-  observacao:r.observacao||"", exemplo:!!r.exemplo,
+  observacao:r.observacao||"", exemplo:!!r.exemplo, payload_bruto:r.payload_bruto||null,
   criado_em:(r.criado_em?new Date(r.criado_em).getTime():Date.now()), atualizado_em:(r.atualizado_em?new Date(r.atualizado_em).getTime():Date.now())}; }
 async function carregarDoBanco(){
   const [rp, rt] = await Promise.all([
@@ -265,9 +289,15 @@ async function carregarDoBanco(){
   if(rp.error){ bancoErro = rp.error.message||String(rp.error); return; }
   bancoErro = "";
   pedidos = (rp.data||[]).map(linhaApp);
+  try{
+    const rc = await sb.from("custos_produto").select("*");
+    if(!rc.error) (rc.data||[]).forEach(r=>{ const c=custos.find(x=>x.chave===r.chave); if(c) c.custo=+r.custo; });
+    if(!rc.error) salvarCustosLocal();
+  }catch(e){}
   (rt.data||[]).forEach(r=>{ if(r.canal in taxas) taxas[r.canal]=+r.taxa_percentual; });
   localStorage.setItem(LS.pedidos, JSON.stringify(pedidos));
   localStorage.setItem(LS.taxas, JSON.stringify(taxas));
+  aplicarCustosAutomaticos();
 }
 async function importarLocalSeVazio(){
   if(pedidos.length || !JSON.parse(localStorage.getItem(LS.pedidos)||"[]").length) return;
@@ -295,6 +325,53 @@ async function apagarPedidoBanco(p){
   if(!noBanco()) return;
   const {error} = await sb.from("pedidos").delete().eq("id",p.id);
   if(error) alert("Apagou neste aparelho, mas o banco recusou: "+error.message);
+}
+function casarProduto(nome){
+  const n = norm(nome); if(!n) return null;
+  return custos.find(c=>c.termos.some(t=>n.includes(t)) && (!c.exige || c.exige.some(t=>n.includes(t)))) || null;
+}
+function qtdDoNome(nome){
+  const m = norm(nome).match(/kit\s*(\d+)/);
+  return m ? Math.max(1,+m[1]) : 1;
+}
+/* Itens do pedido: payload da plataforma (Nuvemshop products), produto manual
+   salvo em payload_bruto, ou texto "2x Nome" na observação. */
+function itensDoPedido(p){
+  const pb = p.payload_bruto || {};
+  if(Array.isArray(pb.products) && pb.products.length)
+    return pb.products.map(x=>({nome:x.name||x.nome||"", qtd:(+x.quantity||+x.quantidade||1)*qtdDoNome(x.name||"")}));
+  if(pb.produto) return [{nome:pb.produto, qtd:+pb.quantidade||1}];
+  const obs = String(p.observacao||"");
+  const achados = [...obs.matchAll(/(\d+)\s*x\s+([^;·]+)/gi)].map(m=>({nome:m[2].trim(), qtd:+m[1]*qtdDoNome(m[2])}));
+  if(achados.length) return achados;
+  return obs ? [{nome:obs, qtd:qtdDoNome(obs)}] : [];
+}
+function custoAutomatico(p){
+  let total=0, detalhe=[];
+  for(const it of itensDoPedido(p)){
+    const c = casarProduto(it.nome);
+    if(!c) return null;
+    total += c.custo*it.qtd;
+    detalhe.push(it.qtd+"x "+c.nome+" "+brl(c.custo));
+  }
+  return total>0 ? {custo:Math.round(total*100)/100, detalhe:detalhe.join(" + ")} : null;
+}
+/* Preenche custo (e taxa padrão, se zerada) de pedido sem custo que casa
+   com a tabela. Roda ao carregar e na atualização de 30s: pedido automático
+   entra com lucro certo sem o Fabricio preencher nada. */
+function aplicarCustosAutomaticos(){
+  let mudou=false;
+  for(const p of pedidos){
+    if(p.exemplo || +p.custo>0) continue;
+    const auto = custoAutomatico(p);
+    if(!auto) continue;
+    p.custo = auto.custo; p.custo_detalhe = auto.detalhe;
+    if(!(+p.taxa>0) && taxas[p.canal]>0) p.taxa = taxas[p.canal];
+    p.atualizado_em = Date.now(); mudou=true;
+    if(noBanco()) persistirPedido(p,false);
+  }
+  if(mudou) salvarPedidos();
+  return mudou;
 }
 const lucro = p => (p.valor_venda||0) - (p.custo||0) - (p.valor_venda||0)*(p.taxa||0)/100 - (p.frete||0);
 const aberto = p => !["despachado","cancelado"].includes(p.etapa);
@@ -453,7 +530,7 @@ function render(){
       ${p.id_pedido_externo?`<div class="p-id">Pedido ${esc(p.id_pedido_externo)}</div>`:""}
       <div class="p-valores">
         <span>Venda <b>${brl(p.valor_venda)}</b></span>
-        <span>Custo <b>${+p.custo>0?brl(p.custo):"a preencher"}</b></span>
+        <span>Custo <b>${+p.custo>0?brl(p.custo):"a preencher"}</b>${p.custo_detalhe?` <small>(${esc(p.custo_detalhe)})</small>`:""}</span>
         <span>Taxa <b>${p.taxa||0}%</b></span>
         ${p.frete?`<span>Frete <b>${brl(p.frete)}</b></span>`:""}
         ${+p.custo>0?`<span class="lucro ${l<0?"neg":""}">Sobra <b>${brl(l)}</b></span>`:`<span>Sobra <b>a calcular</b></span>`}
@@ -507,12 +584,25 @@ function lucroPrev(){
 }
 ["f-venda","f-custo","f-taxa","f-frete"].forEach(id=>$(id).addEventListener("input",lucroPrev));
 $("f-canal").addEventListener("change",()=>{ $("f-taxa").value = taxas[$("f-canal").value] ?? 0; lucroPrev(); });
+function custoDoForm(){
+  const c = custos.find(x=>x.chave===$("f-produto").value);
+  if(c) $("f-custo").value = (c.custo*Math.max(1,+$("f-qtd").value||1)).toFixed(2);
+  lucroPrev();
+}
+$("f-produto").addEventListener("change",custoDoForm);
+$("f-qtd").addEventListener("input",custoDoForm);
 
 function abrirForm(p){
   editando = p || null;
   $("form-titulo").textContent = p ? "Editar pedido" : "Novo pedido";
   $("f-canal").innerHTML = Object.entries(CANAIS).map(([k,c])=>`<option value="${k}">${c.nome}</option>`).join("");
   $("f-etapa").innerHTML = Object.entries(ETAPAS).map(([k,t])=>`<option value="${k}">${t}</option>`).join("");
+  $("f-produto").innerHTML = `<option value="">Outro / preencher custo na mão</option>` +
+    custos.map(c=>`<option value="${c.chave}">${c.nome} — ${brl(c.custo)}/peça</option>`).join("");
+  const pb = p?.payload_bruto||{};
+  const casado = pb.produto ? casarProduto(pb.produto) : null;
+  $("f-produto").value = casado?.chave || "";
+  $("f-qtd").value = pb.quantidade || 1;
   $("f-canal").value = p?.canal || "shopee";
   $("f-cliente").value = p?.cliente || "";
   $("f-id").value = p?.id_pedido_externo || "";
@@ -543,8 +633,14 @@ $("f-salvar").onclick = ()=>{
     prazo_postagem: prazoSel==="hoje" ? hojeISO() : prazoSel==="amanha" ? hojeISO(1) : ($("f-prazo").value || hojeISO()),
     valor_venda:+$("f-venda").value||0, custo:+$("f-custo").value||0,
     taxa:+$("f-taxa").value||0, frete:+$("f-frete").value||0,
-    observacao:$("f-obs").value.trim(), atualizado_em:Date.now()
+    observacao:$("f-obs").value.trim(), atualizado_em:Date.now(),
+    payload_bruto: editando?.payload_bruto?.products ? editando.payload_bruto
+      : ($("f-produto").value ? {produto:custos.find(c=>c.chave===$("f-produto").value)?.nome||"", quantidade:Math.max(1,+$("f-qtd").value||1)} : (editando?.payload_bruto||null))
   };
+  if(!(dados.custo>0)){
+    const auto = custoAutomatico({...dados, observacao:dados.observacao});
+    if(auto){ dados.custo = auto.custo; dados.custo_detalhe = auto.detalhe; }
+  }
   let alvo;
   if(editando){ Object.assign(editando, dados); alvo = editando; }
   else { alvo = {id:uid(), criado_em:Date.now(), ...dados}; pedidos.unshift(alvo); }
@@ -562,11 +658,19 @@ $("f-apagar").onclick = ()=>{
 $("btn-config").onclick = ()=>{
   $("config-campos").innerHTML = Object.entries(CANAIS).map(([k,c])=>
     `<label>${c.nome} (%)</label><input id="cfg-${k}" type="number" inputmode="decimal" step="0.1" min="0" value="${taxas[k]??0}">`).join("");
+  $("config-custos").innerHTML = custos.map(c=>
+    `<label>${c.nome} (R$)</label><input id="custo-${c.chave}" type="number" inputmode="decimal" step="0.01" min="0" value="${c.custo}">`).join("");
   abrirSheet("sheet-config");
 };
 $("config-salvar").onclick = async ()=>{
   Object.keys(CANAIS).forEach(k=>taxas[k]=+$("cfg-"+k).value||0);
   localStorage.setItem(LS.taxas, JSON.stringify(taxas));
+  custos.forEach(c=>c.custo=+$("custo-"+c.chave).value||0);
+  salvarCustosLocal();
+  if(noBanco()){
+    try{ await sb.from("custos_produto").upsert(custos.map(c=>({owner_id:usuario.id, chave:c.chave, nome:c.nome, custo:c.custo}))); }catch(e){}
+  }
+  aplicarCustosAutomaticos();
   if(noBanco()){
     const linhas = Object.keys(CANAIS).map(k=>({owner_id:usuario.id, canal:k, taxa_percentual:taxas[k]}));
     const {error} = await sb.from("taxas_canal").upsert(linhas);
@@ -615,6 +719,7 @@ document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) atualiz
     }
     mostrarLogin(); return;
   }
+  aplicarCustosAutomaticos();
   if(sessionStorage.getItem(LS.sessao)) entrar(); else mostrarLogin();
 })();
 </script>
