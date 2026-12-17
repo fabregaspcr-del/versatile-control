@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111111">
 <title>Versatile Control</title>
-<link rel="manifest" href="manifest.json?v=16">
+<link rel="manifest" href="manifest.json?v=17">
 <meta http-equiv="Cache-Control" content="no-cache">
 <link rel="icon" href="logo-vs-simbolo.png">
 <link rel="apple-touch-icon" href="logo-vs-simbolo.png">
@@ -32,9 +32,10 @@ header{position:sticky;top:0;background:rgba(17,17,17,.96);backdrop-filter:blur(
 .resumo .n{font-size:22px;font-weight:800}
 .resumo .t{font-size:11px;color:var(--cimento);text-transform:uppercase;letter-spacing:.05em;margin-top:2px}
 .resumo .alerta .n{color:var(--laranja)}
-.atalhos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 16px}
-.atalhos a,.atalhos .instrucao{background:var(--card);border:1px solid var(--linha);color:var(--off);text-decoration:none;text-align:center;border-radius:12px;padding:12px 4px;font-size:12px;font-weight:700}
-.atalhos a small,.atalhos .instrucao small{display:block;color:var(--cimento);font-weight:400;font-size:10px;margin-top:3px}
+.atalhos{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:14px 0 16px}
+.atalhos a{background:none;color:var(--off);text-decoration:none;text-align:center;font-size:11px;font-weight:600;line-height:1.2}
+.atalhos a img{display:block;width:54px;height:54px;max-width:100%;object-fit:cover;border-radius:14px;margin:0 auto 6px;border:1px solid var(--linha)}
+.atalhos a:active img{transform:scale(.94)}
 .filtros{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px;scrollbar-width:none}
 .filtros::-webkit-scrollbar{display:none}
 .chip{flex:0 0 auto;background:#262626;color:var(--cimento);border:1px solid var(--linha);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600}
@@ -220,21 +221,21 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
   <button class="apagar" id="btn-exemplos-apagar">Apagar pedidos de exemplo</button>
   <button class="apagar" id="btn-trocar-senha">Trocar senha de acesso</button>
   <p class="nota" id="avisos-status"></p>
-  <p class="nota">Versão 16 · Aviso de pedido novo, arte do personalizado no card, resumo do dia e custo automático por produto.</p>
+  <p class="nota">Versão 17 · Atalhos com logo original de cada canal, aviso de pedido novo, arte do personalizado no card, resumo do dia e custo automático por produto.</p>
   <p class="links-legais"><a href="privacidade.html">Privacidade</a> · <a href="termos.html">Termos de uso</a></p>
 </div></div>
 
 <input type="file" id="arte-arquivo" accept="image/*" class="oculto">
-<script src="config.js?v=16"></script>
+<script src="config.js?v=17"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 "use strict";
 const CANAIS = {
-  shopee:{nome:"Shopee", url:"https://seller.shopee.com.br/portal/sale/order", sub:"pedidos / etiqueta", taxa:20},
-  mercadolivre:{nome:"Mercado Livre", url:"https://www.mercadolivre.com.br/vendas/lista", sub:"vendas / etiqueta", taxa:14},
-  tiktok:{nome:"TikTok Shop", url:"https://seller-br.tiktok.com/order", appUrl:"ttseller://", sub:"abre app Seller", taxa:14},
-  nuvemshop:{nome:"Nuvemshop", url:"https://versatilestoree.lojavirtualnuvem.com.br/admin/v2/orders", sub:"pedidos / etiqueta", taxa:0},
-  whatsapp:{nome:"WhatsApp", url:"https://web.whatsapp.com", taxa:0}
+  shopee:{nome:"Shopee", icone:"icons/shopee.png", url:"https://seller.shopee.com.br/portal/sale/order", sub:"pedidos / etiqueta", taxa:20},
+  mercadolivre:{nome:"Mercado Livre", icone:"icons/mercadolivre.png", url:"https://www.mercadolivre.com.br/vendas/lista", sub:"vendas / etiqueta", taxa:14},
+  tiktok:{nome:"TikTok Shop", icone:"icons/tiktok.png", url:"https://seller-br.tiktok.com/order", appUrl:"ttseller://", sub:"abre app Seller", taxa:14},
+  nuvemshop:{nome:"Nuvemshop", icone:"icons/nuvemshop.png", url:"https://versatilestoree.lojavirtualnuvem.com.br/admin/v2/orders", sub:"pedidos / etiqueta", taxa:0},
+  whatsapp:{nome:"WhatsApp", icone:"icons/whatsapp.png", url:"https://web.whatsapp.com", sub:"conversas", taxa:0}
 };
 const TIPOS = {pronta:"Pronta entrega", personalizado:"Personalizado", revendedor:"Revendedor"};
 const ETAPAS = {arte:"Arte", producao:"Produção", aguardando_etiqueta:"Aguardando etiqueta", separado:"Separado", despachado:"Despachado", cancelado:"Cancelado"};
@@ -413,7 +414,7 @@ function marcarVistos(lista){ lista.forEach(p=>vistos.add(String(p.id))); salvar
 let swReg = null;
 async function registrarSW(){
   if(!("serviceWorker" in navigator)) return null;
-  try{ swReg = await navigator.serviceWorker.register("sw.js?v=16"); return swReg; }catch(e){ return null; }
+  try{ swReg = await navigator.serviceWorker.register("sw.js?v=17"); return swReg; }catch(e){ return null; }
 }
 function tocarAviso(){
   try{ navigator.vibrate && navigator.vibrate([200,100,200]); }catch(e){}
@@ -582,8 +583,8 @@ function render(){
   /* Shopee/ML/Nuvemshop: link HTTPS puro na mesma guia, sem JS, sem
      target=_blank (no iPhone/PWA nova guia perdia sessão e caía em tela
      errada). Só o TikTok usa esquema do app + fallback. */
-  $("atalhos").innerHTML = Object.entries(CANAIS).slice(0,4).map(([k,c])=>
-    `<a href="${c.appUrl||c.url}" data-canal="${k}">${c.nome}<small>${c.sub||"pedidos / etiqueta"}</small></a>`).join("");
+  $("atalhos").innerHTML = Object.entries(CANAIS).map(([k,c])=>
+    `<a href="${c.appUrl||c.url}" data-canal="${k}" aria-label="Abrir ${c.nome} — ${c.sub||"pedidos / etiqueta"}"><img src="${c.icone}" alt="Logo ${c.nome}" width="54" height="54">${c.nome}</a>`).join("");
   document.querySelectorAll("[data-canal]").forEach(a=>{ if(CANAIS[a.dataset.canal]?.appUrl) a.onclick=()=>agendarFallback(a.dataset.canal); });
 
   const filtros = [["abertos","Em aberto"],["hoje","Postar hoje"],["todos","Todos"],...Object.entries(CANAIS).map(([k,c])=>[k,c.nome]),["despachado","Despachados"]];

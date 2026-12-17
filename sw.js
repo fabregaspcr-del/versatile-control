@@ -1,7 +1,7 @@
-/* Versatile Control — service worker v16.
+/* Versatile Control — service worker v17.
    Notificação local de pedido novo e abertura rápida do PWA.
    Push de servidor (app fechado) ainda não existe: exige VAPID + servidor. */
-const CACHE = "versatile-control-v16";
+const CACHE = "versatile-control-v17";
 self.addEventListener("install", e => { self.skipWaiting(); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -14,7 +14,7 @@ self.addEventListener("notificationclick", e => {
   e.notification.close();
   e.waitUntil(clients.matchAll({type:"window", includeUncontrolled:true}).then(cs => {
     for (const c of cs) { if ("focus" in c) return c.focus(); }
-    return clients.openWindow("./?v=16");
+    return clients.openWindow("./?v=17");
   }));
 });
 self.addEventListener("push", e => {
