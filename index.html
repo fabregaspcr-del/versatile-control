@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111111">
 <title>Versatile Control</title>
-<link rel="manifest" href="manifest.json?v=11">
+<link rel="manifest" href="manifest.json?v=14">
 <meta http-equiv="Cache-Control" content="no-cache">
 <link rel="icon" href="logo-vs-simbolo.png">
 <link rel="apple-touch-icon" href="logo-vs-simbolo.png">
@@ -195,18 +195,18 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
   <button class="salvar" id="config-salvar">Salvar taxas</button>
   <button class="apagar" id="btn-exemplos-apagar">Apagar pedidos de exemplo</button>
   <button class="apagar" id="btn-trocar-senha">Trocar senha de acesso</button>
-  <p class="nota">Versão 13 · TikTok abre o app Seller; Shopee e Nuvemshop abrem pedidos no navegador (sem caminho público para o app Seller). Se algo parecer antigo, feche e abra de novo pelo link com ?v=13 no final.</p>
+  <p class="nota">Versão 14 · TikTok abre o app Seller. Shopee, Mercado Livre e Nuvemshop abrem direto pedidos/etiqueta no navegador, sem desvio. Se algo parecer antigo, feche e abra de novo pelo link com ?v=14 no final.</p>
 </div></div>
 
-<script src="config.js?v=13"></script>
+<script src="config.js?v=14"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 "use strict";
 const CANAIS = {
-  shopee:{nome:"Shopee", url:"https://seller.shopee.com.br/portal/sale/order", sub:"pedidos no navegador", taxa:20},
-  mercadolivre:{nome:"Mercado Livre", url:"https://www.mercadolivre.com.br/vendas/omni/lista", mesmaGuia:true, sub:"vendas / etiqueta", reserva:"Se cair na tela do app: app > Mais > Vendas", taxa:14},
+  shopee:{nome:"Shopee", url:"https://seller.shopee.com.br/portal/sale/order", sub:"pedidos / etiqueta", taxa:20},
+  mercadolivre:{nome:"Mercado Livre", url:"https://www.mercadolivre.com.br/vendas/lista", sub:"vendas / etiqueta", taxa:14},
   tiktok:{nome:"TikTok Shop", url:"https://seller-br.tiktok.com/order", appUrl:"ttseller://", sub:"abre app Seller", taxa:14},
-  nuvemshop:{nome:"Nuvemshop", url:"https://versatilestoree.lojavirtualnuvem.com.br/admin/v2/orders", sub:"pedidos no navegador", taxa:0},
+  nuvemshop:{nome:"Nuvemshop", url:"https://versatilestoree.lojavirtualnuvem.com.br/admin/v2/orders", sub:"pedidos / etiqueta", taxa:0},
   whatsapp:{nome:"WhatsApp", url:"https://web.whatsapp.com", taxa:0}
 };
 const TIPOS = {pronta:"Pronta entrega", personalizado:"Personalizado", revendedor:"Revendedor"};
@@ -380,9 +380,9 @@ $("btn-sair").onclick = async ()=>{
 function entrar(){
   $("tela-login").classList.add("oculto"); $("tela-app").classList.remove("oculto");
   $("nota-modo").textContent = noBanco()
-    ? (bancoErro ? "Login no banco OK, mas a tabela de pedidos ainda não foi criada ("+bancoErro+"). Por enquanto salva só neste aparelho. Etiqueta: Shopee/TikTok/Nuvemshop pelo botão Abrir; Mercado Livre pelo botão Vendas — se cair na tela do app, abra pelo app em Mais > Vendas."
-      : "Banco conectado: pedidos salvos na nuvem, em qualquer aparelho. Etiqueta: Shopee/TikTok/Nuvemshop pelo botão Abrir; Mercado Livre pelo botão Vendas — se cair na tela do app, abra pelo app em Mais > Vendas.")
-    : "Modo local: banco ainda não conectado, dados só neste aparelho. Etiqueta: Shopee/TikTok/Nuvemshop pelo botão Abrir; Mercado Livre pelo botão Vendas — se cair na tela do app, abra pelo app em Mais > Vendas.";
+    ? (bancoErro ? "Login no banco OK, mas a tabela de pedidos ainda não foi criada ("+bancoErro+"). Por enquanto salva só neste aparelho. Etiqueta pelo botão Abrir de cada pedido ou pelos atalhos do topo."
+      : "Banco conectado: pedidos salvos na nuvem, em qualquer aparelho. Etiqueta pelo botão Abrir de cada pedido ou pelos atalhos do topo.")
+    : "Modo local: banco ainda não conectado, dados só neste aparelho. Etiqueta pelo botão Abrir de cada pedido ou pelos atalhos do topo.";
   render();
 }
 
@@ -414,9 +414,12 @@ function render(){
   $("r-lucro").textContent = comCusto.length ? brl(comCusto.reduce((s,p)=>s+lucro(p),0)).replace(",00","") : "a calcular";
   $("r-lucro-t").textContent = semCusto.length ? "Lucro aberto (parcial)" : "Lucro aberto";
 
+  /* Shopee/ML/Nuvemshop: link HTTPS puro na mesma guia, sem JS, sem
+     target=_blank (no iPhone/PWA nova guia perdia sessão e caía em tela
+     errada). Só o TikTok usa esquema do app + fallback. */
   $("atalhos").innerHTML = Object.entries(CANAIS).slice(0,4).map(([k,c])=>
-    `<a href="${c.appUrl||c.url}" data-canal="${k}" ${(c.mesmaGuia||c.appUrl)?"":'target="_blank" rel="noopener"'}>${c.nome}<small>${c.sub||"pedidos / etiqueta"}</small></a>`).join("");
-  document.querySelectorAll("[data-canal]").forEach(a=>a.onclick=()=>agendarFallback(a.dataset.canal));
+    `<a href="${c.appUrl||c.url}" data-canal="${k}">${c.nome}<small>${c.sub||"pedidos / etiqueta"}</small></a>`).join("");
+  document.querySelectorAll("[data-canal]").forEach(a=>{ if(CANAIS[a.dataset.canal]?.appUrl) a.onclick=()=>agendarFallback(a.dataset.canal); });
 
   const filtros = [["abertos","Em aberto"],["hoje","Postar hoje"],["todos","Todos"],...Object.entries(CANAIS).map(([k,c])=>[k,c.nome]),["despachado","Despachados"]];
   $("filtros").innerHTML = filtros.map(([k,t])=>`<button class="chip ${filtro===k?"on":""}" data-f="${k}">${t}</button>`).join("");
@@ -458,7 +461,7 @@ function render(){
       ${p.observacao?`<div class="p-obs">${esc(p.observacao)}</div>`:""}
       <div class="etapas">${Object.entries(ETAPAS).map(([k,t])=>`<button class="etapa ${p.etapa===k?"on":""}" data-etapa="${p.id}:${k}">${t}</button>`).join("")}</div>
       <div class="p-acoes">
-        <a class="btn-abrir" href="${CANAIS[p.canal]?.appUrl||CANAIS[p.canal]?.url||"#"}" data-abrir="${p.canal}" ${(CANAIS[p.canal]?.mesmaGuia||CANAIS[p.canal]?.appUrl)?"":'target="_blank" rel="noopener"'}>Abrir ${CANAIS[p.canal]?.nome||"plataforma"} / etiqueta</a>
+        <a class="btn-abrir" href="${CANAIS[p.canal]?.appUrl||CANAIS[p.canal]?.url||"#"}" data-abrir="${p.canal}">Abrir ${CANAIS[p.canal]?.nome||"plataforma"} / etiqueta</a>
         <button class="btn-editar" data-editar="${p.id}">Editar</button>
       </div>
     </div>`;
@@ -470,7 +473,7 @@ function render(){
     p.etapa = et; p.atualizado_em = Date.now(); marcarVistos([p]); persistirPedido(p,false); render();
   });
   document.querySelectorAll("[data-editar]").forEach(b=>b.onclick=()=>{const p=pedidos.find(x=>x.id===b.dataset.editar); if(p) marcarVistos([p]); abrirForm(p);});
-  document.querySelectorAll("[data-abrir]").forEach(a=>a.onclick=()=>agendarFallback(a.dataset.abrir));
+  document.querySelectorAll("[data-abrir]").forEach(a=>{ if(CANAIS[a.dataset.abrir]?.appUrl) a.onclick=()=>agendarFallback(a.dataset.abrir); });
 }
 const esc = s => String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
