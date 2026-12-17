@@ -189,9 +189,9 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
 "use strict";
 const CANAIS = {
   shopee:{nome:"Shopee", url:"https://seller.shopee.com.br/portal/sale/order", taxa:20},
-  mercadolivre:{nome:"Mercado Livre", url:"https://www.mercadolivre.com.br/vendas/lista", taxa:14},
+  mercadolivre:{nome:"Mercado Livre", url:"https://www.mercadolivre.com.br/vendas", rotulo:"Abrir app Mercado Livre", sub:"vendas no app", mesmoGuia:true, taxa:14},
   tiktok:{nome:"TikTok Shop", url:"https://seller-br.tiktok.com/order", taxa:14},
-  nuvemshop:{nome:"Nuvemshop", url:"https://www.nuvemshop.com.br/admin/orders", taxa:0},
+  nuvemshop:{nome:"Nuvemshop", url:"https://versatilestoree.lojavirtualnuvem.com.br/admin", taxa:0},
   whatsapp:{nome:"WhatsApp", url:"https://web.whatsapp.com", taxa:0}
 };
 const TIPOS = {pronta:"Pronta entrega", personalizado:"Personalizado", revendedor:"Revendedor"};
@@ -258,7 +258,7 @@ function render(){
   $("r-lucro").textContent = brl(abertos.reduce((s,p)=>s+lucro(p),0)).replace(",00","");
 
   $("atalhos").innerHTML = Object.entries(CANAIS).slice(0,4).map(([k,c])=>
-    `<a href="${c.url}" target="_blank" rel="noopener">${c.nome}<small>pedidos / etiqueta</small></a>`).join("");
+    `<a href="${c.url}" ${c.mesmoGuia?"":'target="_blank" rel="noopener"'}>${c.rotulo||c.nome}<small>${c.sub||"pedidos / etiqueta"}</small></a>`).join("");
 
   const filtros = [["abertos","Em aberto"],["hoje","Postar hoje"],["todos","Todos"],...Object.entries(CANAIS).map(([k,c])=>[k,c.nome]),["despachado","Despachados"]];
   $("filtros").innerHTML = filtros.map(([k,t])=>`<button class="chip ${filtro===k?"on":""}" data-f="${k}">${t}</button>`).join("");
@@ -299,7 +299,7 @@ function render(){
       ${p.observacao?`<div class="p-obs">${esc(p.observacao)}</div>`:""}
       <div class="etapas">${Object.entries(ETAPAS).map(([k,t])=>`<button class="etapa ${p.etapa===k?"on":""}" data-etapa="${p.id}:${k}">${t}</button>`).join("")}</div>
       <div class="p-acoes">
-        <a class="btn-abrir" href="${CANAIS[p.canal]?.url||"#"}" target="_blank" rel="noopener">Abrir ${CANAIS[p.canal]?.nome||"plataforma"} / etiqueta</a>
+        <a class="btn-abrir" href="${CANAIS[p.canal]?.url||"#"}" ${CANAIS[p.canal]?.mesmoGuia?"":'target="_blank" rel="noopener"'}>${CANAIS[p.canal]?.rotulo ? CANAIS[p.canal].rotulo+" / etiqueta" : "Abrir "+(CANAIS[p.canal]?.nome||"plataforma")+" / etiqueta"}</a>
         <button class="btn-editar" data-editar="${p.id}">Editar</button>
       </div>
     </div>`;
