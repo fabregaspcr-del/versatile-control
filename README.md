@@ -1,6 +1,6 @@
-# Versatile Control — Fase 1 (local, 2026-12-17)
+# Versatile Control — Fase 1 (publicado 2026-12-17)
 
-App web mobile-first de arquivo único (`index.html` + `logo-vs-simbolo.png`), sem build e sem dependências. Construído localmente para não gastar crédito Lovable e não publicar nada público sem ok definitivo do Fabricio.
+App web mobile-first de arquivo único (`index.html` + `logo-vs-simbolo.png`), sem build e sem dependências. Publicado com ok do Fabricio em https://fabregaspcr-del.github.io/versatile-control/ (GitHub Pages, sem crédito Lovable). Repo: https://github.com/fabregaspcr-del/versatile-control (público porque o plano atual não suporta Pages em repo privado; voltar a privado exige migrar a hospedagem, ex. Lovable).
 
 ## Como abrir/testar
 - Abrir `index.html` no navegador (celular ou PC), ou servir a pasta: `python3 -m http.server 8765` dentro de `app/` e abrir `http://127.0.0.1:8765`.
