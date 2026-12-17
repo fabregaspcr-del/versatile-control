@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111111">
 <title>Versatile Control</title>
-<link rel="manifest" href="manifest.json?v=15">
+<link rel="manifest" href="manifest.json?v=16">
 <meta http-equiv="Cache-Control" content="no-cache">
 <link rel="icon" href="logo-vs-simbolo.png">
 <link rel="apple-touch-icon" href="logo-vs-simbolo.png">
@@ -98,6 +98,20 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
 .banner-novo button{flex:0 0 auto;background:#1A1206;color:var(--off);border-radius:10px;padding:10px 14px;font-weight:800}
 .selo-novo{font-size:10px;font-weight:900;color:#1A1206;background:var(--laranja);border-radius:6px;padding:3px 7px;letter-spacing:.08em}
 .pedido.novo{border-color:var(--laranja);box-shadow:0 0 0 1px var(--laranja)}
+.resumo-dia{background:var(--card);border:1px solid var(--linha);border-radius:16px;padding:14px;margin:16px 0 4px}
+.resumo-dia h3{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--cimento);margin-bottom:10px}
+.resumo-dia .linha{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:14px;color:var(--cimento)}
+.resumo-dia .linha b{color:var(--off)}
+.resumo-dia .linha b.laranja{color:var(--laranja)}
+.arte-box{margin-top:12px;border:1px dashed var(--linha);border-radius:12px;padding:12px}
+.arte-box img{width:100%;max-height:320px;object-fit:contain;background:#111;border-radius:10px;margin-top:10px}
+.arte-status{font-size:13px;font-weight:800}
+.arte-status.ok{color:var(--verde)} .arte-status.pend{color:var(--laranja)}
+.arte-acoes{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.arte-acoes button{flex:1;background:#262626;color:var(--off);border:1px solid var(--linha);border-radius:10px;padding:11px 6px;font-size:13px;font-weight:700}
+.arte-acoes button.aprovar{background:var(--verde);color:#0B1F14;border:none}
+.links-legais{margin-top:18px;font-size:13px;color:var(--cimento)}
+.links-legais a{color:var(--off)}
 </style>
 </head>
 <body>
@@ -115,6 +129,7 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
     <button class="salvar" id="login-btn">Entrar</button>
     <button class="apagar oculto" id="login-alternar">Ainda não tenho conta — criar</button>
     <p class="nota" id="login-nota"></p>
+    <p class="links-legais"><a href="privacidade.html">Privacidade</a> · <a href="termos.html">Termos de uso</a></p>
   </div>
 </div>
 
@@ -124,6 +139,7 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
   <img src="logo-vs-simbolo.png" alt="Versatile">
   <div class="logo-txt"><b>VERSATILE</b><span>CONTROL</span></div>
   <div class="sp"></div>
+  <button class="icon-btn" id="btn-avisos">Avisos</button>
   <button class="icon-btn" id="btn-config">Taxas e custos</button>
   <button class="icon-btn" id="btn-sair">Sair</button>
 </div></header>
@@ -136,6 +152,7 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
     <div class="box"><div class="n" id="r-lucro">R$ 0</div><div class="t" id="r-lucro-t">Lucro aberto</div></div>
   </div>
 
+  <div class="resumo-dia" id="resumo-dia"></div>
   <div class="atalhos" id="atalhos"></div>
 
   <div class="filtros" id="filtros"></div>
@@ -202,10 +219,13 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
   <button class="salvar" id="config-salvar">Salvar taxas e custos</button>
   <button class="apagar" id="btn-exemplos-apagar">Apagar pedidos de exemplo</button>
   <button class="apagar" id="btn-trocar-senha">Trocar senha de acesso</button>
-  <p class="nota">Versão 15 · Custo automático por produto: pedido que cai já entra com custo e lucro calculados. Edite os custos aqui em Taxas e custos.</p>
+  <p class="nota" id="avisos-status"></p>
+  <p class="nota">Versão 16 · Aviso de pedido novo, arte do personalizado no card, resumo do dia e custo automático por produto.</p>
+  <p class="links-legais"><a href="privacidade.html">Privacidade</a> · <a href="termos.html">Termos de uso</a></p>
 </div></div>
 
-<script src="config.js?v=15"></script>
+<input type="file" id="arte-arquivo" accept="image/*" class="oculto">
+<script src="config.js?v=16"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 "use strict";
@@ -233,7 +253,7 @@ const CUSTOS_PADRAO = [
   {chave:"bone", nome:"Boné", custo:11, termos:["bone"]}
 ];
 const norm = t => String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-const LS = {pedidos:"vc_pedidos_v1", taxas:"vc_taxas_v1", senha:"vc_senha_hash_v1", sessao:"vc_sessao_v1", vistos:"vc_vistos_v2", custos:"vc_custos_v1"};
+const LS = {pedidos:"vc_pedidos_v1", taxas:"vc_taxas_v1", senha:"vc_senha_hash_v1", sessao:"vc_sessao_v1", vistos:"vc_vistos_v2", custos:"vc_custos_v1", avisos:"vc_avisos_v1"};
 const $ = id => document.getElementById(id);
 const brl = v => (Number(v)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const hojeISO = (add=0)=>{const d=new Date();d.setDate(d.getDate()+add);return d.toISOString().slice(0,10);};
@@ -384,6 +404,61 @@ const ehNovo = p => !p.exemplo && aberto(p) && !vistos.has(String(p.id)) && (Dat
 const naoVisto = ehNovo;
 function marcarVistos(lista){ lista.forEach(p=>vistos.add(String(p.id))); salvarVistos(); }
 
+/* ---------- AVISOS (som + vibração + notificação local do PWA) ----------
+   Web Push de servidor (com app fechado) exige chave VAPID + servidor de
+   envio; ainda não há. Aqui: PWA aberto ou em segundo plano conferindo o
+   banco a cada 30s avisa com som, vibração e notificação do aparelho.
+   No iPhone, notificação web só funciona com o app adicionado à Tela de
+   Início (iOS 16.4+). */
+let swReg = null;
+async function registrarSW(){
+  if(!("serviceWorker" in navigator)) return null;
+  try{ swReg = await navigator.serviceWorker.register("sw.js?v=16"); return swReg; }catch(e){ return null; }
+}
+function tocarAviso(){
+  try{ navigator.vibrate && navigator.vibrate([200,100,200]); }catch(e){}
+  try{
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    [880,1174].forEach((f,i)=>{
+      const o=ctx.createOscillator(), g=ctx.createGain();
+      o.frequency.value=f; o.type="sine"; g.gain.setValueAtTime(.18,ctx.currentTime+i*.22);
+      g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+i*.22+.2);
+      o.connect(g); g.connect(ctx.destination); o.start(ctx.currentTime+i*.22); o.stop(ctx.currentTime+i*.22+.22);
+    });
+  }catch(e){}
+}
+async function notificar(titulo, corpo){
+  tocarAviso();
+  if(!("Notification" in window) || Notification.permission!=="granted") return;
+  const opcoes = {body:corpo, icon:"logo-vs-simbolo.png", badge:"logo-vs-simbolo.png", tag:"versatile-control-pedido", renotify:true};
+  try{
+    const reg = swReg || await registrarSW();
+    if(reg && reg.showNotification) await reg.showNotification(titulo, opcoes);
+    else new Notification(titulo, opcoes);
+  }catch(e){}
+}
+function avisarPedidoNovo(p){
+  const canal = CANAIS[p.canal]?.nome||p.canal;
+  const num = p.id_pedido_externo ? " #"+String(p.id_pedido_externo).replace(/^#/,"") : "";
+  notificar("Novo pedido "+canal+num, (p.cliente||"Cliente")+" · "+brl(p.valor_venda)+" · abra o Versatile Control");
+}
+function statusAvisos(){
+  if(!("Notification" in window)) return "Este navegador não suporta notificação. O aviso fica no banner laranja e no som com a tela aberta. No iPhone, adicione o Control à Tela de Início para liberar notificação.";
+  if(Notification.permission==="granted") return "Avisos ligados neste aparelho: pedido novo toca som, vibra e mostra notificação. Com o app totalmente fechado, o aviso de servidor ainda não existe — o banner aparece ao abrir.";
+  if(Notification.permission==="denied") return "Notificação bloqueada neste aparelho. Libere nas configurações do navegador/app, ou use o banner laranja e o som com a tela aberta.";
+  return "Toque em Avisos no topo para ligar som, vibração e notificação de pedido novo neste aparelho.";
+}
+async function ligarAvisos(){
+  await registrarSW();
+  if("Notification" in window && Notification.permission==="default"){
+    try{ await Notification.requestPermission(); }catch(e){}
+  }
+  localStorage.setItem(LS.avisos,"1");
+  await notificar("Versatile Control", "Avisos de teste: é assim que um pedido novo vai te chamar.");
+  alert(statusAvisos());
+  const el=$("avisos-status"); if(el) el.textContent=statusAvisos();
+}
+
 /* ---------- LOGIN ---------- */
 async function hash(txt){
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("versatile-control:"+txt));
@@ -491,6 +566,19 @@ function render(){
   $("r-lucro").textContent = comCusto.length ? brl(comCusto.reduce((s,p)=>s+lucro(p),0)).replace(",00","") : "a calcular";
   $("r-lucro-t").textContent = semCusto.length ? "Lucro aberto (parcial)" : "Lucro aberto";
 
+  /* Resumo do dia: vendeu hoje, sobrou hoje, postar amanhã. */
+  const inicioHoje = new Date(); inicioHoje.setHours(0,0,0,0);
+  const deHoje = pedidos.filter(p=>!p.exemplo && p.etapa!=="cancelado" && (p.criado_em||0)>=inicioHoje.getTime());
+  const sobrouHoje = deHoje.filter(p=>+p.custo>0).reduce((s2,p)=>s2+lucro(p),0);
+  const semCustoHoje = deHoje.some(p=>!(+p.custo>0));
+  const amanha = abertos.filter(p=>p.prazo_postagem===hojeISO(1));
+  const atrasados = abertos.filter(p=>p.prazo_postagem && p.prazo_postagem<hojeISO());
+  $("resumo-dia").innerHTML = `<h3>Resumo do dia</h3>
+    <div class="linha"><span>Vendeu hoje (${deHoje.length} pedido${deHoje.length===1?"":"s"})</span><b>${brl(deHoje.reduce((s2,p)=>s2+(+p.valor_venda||0),0))}</b></div>
+    <div class="linha"><span>Sobrou hoje${semCustoHoje?" (parcial, falta custo)":""}</span><b>${deHoje.length?brl(sobrouHoje):brl(0)}</b></div>
+    <div class="linha"><span>Postar amanhã</span><b class="${amanha.length?"laranja":""}">${amanha.length} pedido${amanha.length===1?"":"s"}</b></div>
+    ${atrasados.length?`<div class="linha"><span>Atrasado para postar</span><b class="laranja">${atrasados.length}</b></div>`:""}`;
+
   /* Shopee/ML/Nuvemshop: link HTTPS puro na mesma guia, sem JS, sem
      target=_blank (no iPhone/PWA nova guia perdia sessão e caía em tela
      errada). Só o TikTok usa esquema do app + fallback. */
@@ -536,6 +624,7 @@ function render(){
         ${+p.custo>0?`<span class="lucro ${l<0?"neg":""}">Sobra <b>${brl(l)}</b></span>`:`<span>Sobra <b>a calcular</b></span>`}
       </div>
       ${p.observacao?`<div class="p-obs">${esc(p.observacao)}</div>`:""}
+      ${(p.tipo==="personalizado"||p.etapa==="arte") ? arteHTML(p) : ""}
       <div class="etapas">${Object.entries(ETAPAS).map(([k,t])=>`<button class="etapa ${p.etapa===k?"on":""}" data-etapa="${p.id}:${k}">${t}</button>`).join("")}</div>
       <div class="p-acoes">
         <a class="btn-abrir" href="${CANAIS[p.canal]?.appUrl||CANAIS[p.canal]?.url||"#"}" data-abrir="${p.canal}">Abrir ${CANAIS[p.canal]?.nome||"plataforma"} / etiqueta</a>
@@ -551,6 +640,32 @@ function render(){
   });
   document.querySelectorAll("[data-editar]").forEach(b=>b.onclick=()=>{const p=pedidos.find(x=>x.id===b.dataset.editar); if(p) marcarVistos([p]); abrirForm(p);});
   document.querySelectorAll("[data-abrir]").forEach(a=>{ if(CANAIS[a.dataset.abrir]?.appUrl) a.onclick=()=>agendarFallback(a.dataset.abrir); });
+  document.querySelectorAll("[data-arte-anexar]").forEach(b=>b.onclick=()=>{ arteAlvo=b.dataset.arteAnexar; $("arte-arquivo").value=""; $("arte-arquivo").click(); });
+  document.querySelectorAll("[data-arte-aprovar]").forEach(b=>b.onclick=()=>{
+    const p=pedidos.find(x=>x.id===b.dataset.arteAprovar); if(!p) return;
+    p.payload_bruto={...(p.payload_bruto||{}), arte_aprovada:true, arte_aprovada_em:new Date().toISOString()};
+    if(p.etapa==="arte") p.etapa="producao";
+    p.atualizado_em=Date.now(); marcarVistos([p]); persistirPedido(p,false); render();
+  });
+  document.querySelectorAll("[data-arte-remover]").forEach(b=>b.onclick=()=>{
+    const p=pedidos.find(x=>x.id===b.dataset.arteRemover); if(!p||!confirm("Remover a arte deste pedido?")) return;
+    const pb={...(p.payload_bruto||{})}; delete pb.arte_data; delete pb.arte_url; pb.arte_aprovada=false;
+    p.payload_bruto=pb; p.atualizado_em=Date.now(); persistirPedido(p,false); render();
+  });
+}
+function arteHTML(p){
+  const pb = p.payload_bruto||{};
+  const img = pb.arte_data || pb.arte_url || "";
+  const aprovada = !!pb.arte_aprovada;
+  return `<div class="arte-box">
+    <div class="arte-status ${aprovada?"ok":"pend"}">${aprovada?"Arte aprovada":img?"Arte aguardando aprovação":"Arte ainda não anexada"}</div>
+    ${img?`<img src="${esc(img)}" alt="Arte do personalizado">`:""}
+    <div class="arte-acoes">
+      <button data-arte-anexar="${p.id}">${img?"Trocar arte":"Anexar arte"}</button>
+      ${img&&!aprovada?`<button class="aprovar" data-arte-aprovar="${p.id}">Aprovar arte</button>`:""}
+      ${img?`<button data-arte-remover="${p.id}">Remover</button>`:""}
+    </div>
+  </div>`;
 }
 const esc = s => String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -563,6 +678,34 @@ function carregarExemplos(){
     {id:uid(),canal:"tiktok",id_pedido_externo:"EXEMPLO-003",cliente:"Revendedor exemplo",tipo:"revendedor",etapa:"arte",prazo_postagem:hojeISO(2),valor_venda:44.90,custo:22,taxa:taxas.tiktok,frete:0,observacao:"Aguardando pagamento do custo para liberar despacho.",exemplo:true,criado_em:base,atualizado_em:base}
   ];
   salvarPedidos(); if(noBanco()) pedidos.forEach(p=>persistirPedido(p,true).then(render)); render();
+}
+
+let arteAlvo = null;
+$("arte-arquivo").addEventListener("change", async e=>{
+  const arq = e.target.files && e.target.files[0];
+  const p = pedidos.find(x=>x.id===arteAlvo);
+  if(!arq || !p) return;
+  try{
+    const dataUrl = await comprimirImagem(arq, 900, 0.82);
+    if(dataUrl.length > 900000){ alert("Imagem muito grande mesmo comprimida. Tenta uma foto menor."); return; }
+    p.payload_bruto={...(p.payload_bruto||{}), arte_data:dataUrl, arte_aprovada:false, arte_nome:arq.name};
+    p.atualizado_em=Date.now(); marcarVistos([p]); await persistirPedido(p,false); render();
+  }catch(err){ alert("Não consegui anexar essa imagem: "+(err.message||err)); }
+});
+function comprimirImagem(arq, maxLado, qualidade){
+  return new Promise((resolve,reject)=>{
+    const url=URL.createObjectURL(arq), img=new Image();
+    img.onload=()=>{
+      const escala=Math.min(1, maxLado/Math.max(img.width,img.height));
+      const c=document.createElement("canvas");
+      c.width=Math.max(1,Math.round(img.width*escala)); c.height=Math.max(1,Math.round(img.height*escala));
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg",qualidade));
+    };
+    img.onerror=()=>{ URL.revokeObjectURL(url); reject(new Error("arquivo de imagem inválido")); };
+    img.src=url;
+  });
 }
 
 /* ---------- FORM ---------- */
@@ -634,8 +777,9 @@ $("f-salvar").onclick = ()=>{
     valor_venda:+$("f-venda").value||0, custo:+$("f-custo").value||0,
     taxa:+$("f-taxa").value||0, frete:+$("f-frete").value||0,
     observacao:$("f-obs").value.trim(), atualizado_em:Date.now(),
-    payload_bruto: editando?.payload_bruto?.products ? editando.payload_bruto
-      : ($("f-produto").value ? {produto:custos.find(c=>c.chave===$("f-produto").value)?.nome||"", quantidade:Math.max(1,+$("f-qtd").value||1)} : (editando?.payload_bruto||null))
+    payload_bruto: (()=>{ const base={...(editando?.payload_bruto||{})};
+      if($("f-produto").value && !base.products){ base.produto=custos.find(c=>c.chave===$("f-produto").value)?.nome||""; base.quantidade=Math.max(1,+$("f-qtd").value||1); }
+      return Object.keys(base).length?base:null; })()
   };
   if(!(dados.custo>0)){
     const auto = custoAutomatico({...dados, observacao:dados.observacao});
@@ -655,7 +799,9 @@ $("f-apagar").onclick = ()=>{
 };
 
 /* ---------- CONFIG ---------- */
+$("btn-avisos").onclick = ligarAvisos;
 $("btn-config").onclick = ()=>{
+  $("avisos-status").textContent = statusAvisos();
   $("config-campos").innerHTML = Object.entries(CANAIS).map(([k,c])=>
     `<label>${c.nome} (%)</label><input id="cfg-${k}" type="number" inputmode="decimal" step="0.1" min="0" value="${taxas[k]??0}">`).join("");
   $("config-custos").innerHTML = custos.map(c=>
@@ -703,15 +849,18 @@ $("btn-trocar-senha").onclick = async ()=>{
 /* Pedido automático aparece sem recarregar: confere o banco a cada 30s e ao voltar para a tela. */
 async function atualizarDoBanco(){
   if(!noBanco() || document.hidden) return;
-  const antes = new Set(pedidos.map(p=>p.id));
+  const antes = new Set(pedidos.map(p=>String(p.id)));
   await carregarDoBanco();
-  if(pedidos.some(p=>!antes.has(p.id)) || true) render();
+  const novosAgora = pedidos.filter(p=>!p.exemplo && !antes.has(String(p.id)));
+  novosAgora.forEach(avisarPedidoNovo);
+  render();
 }
 setInterval(atualizarDoBanco, 30000);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) atualizarDoBanco(); });
 
 /* ---------- INÍCIO ---------- */
 (async ()=>{
+  registrarSW();
   if(sb){
     const {data} = await sb.auth.getSession();
     if(data.session){ usuario = data.session.user;
