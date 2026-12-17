@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111111">
 <title>Versatile Control</title>
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest.json?v=3">
+<meta http-equiv="Cache-Control" content="no-cache">
 <link rel="icon" href="logo-vs-simbolo.png">
 <link rel="apple-touch-icon" href="logo-vs-simbolo.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -183,13 +184,14 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
   <button class="salvar" id="config-salvar">Salvar taxas</button>
   <button class="apagar" id="btn-exemplos-apagar">Apagar pedidos de exemplo</button>
   <button class="apagar" id="btn-trocar-senha">Trocar senha de acesso</button>
+  <p class="nota">Versão 3 · Se algo parecer antigo, feche e abra de novo pelo link com ?v=3 no final.</p>
 </div></div>
 
 <script>
 "use strict";
 const CANAIS = {
   shopee:{nome:"Shopee", url:"https://seller.shopee.com.br/portal/sale/order", taxa:20},
-  mercadolivre:{nome:"Mercado Livre", url:"https://www.mercadolivre.com.br/vendas", rotulo:"Abrir app Mercado Livre", sub:"vendas no app", mesmoGuia:true, taxa:14},
+  mercadolivre:{nome:"Mercado Livre", url:"https://www.mercadolivre.com.br/vendas", app:"mercadolibre://", rotulo:"Abrir app Mercado Livre", sub:"vendas no app", taxa:14},
   tiktok:{nome:"TikTok Shop", url:"https://seller-br.tiktok.com/order", taxa:14},
   nuvemshop:{nome:"Nuvemshop", url:"https://versatilestoree.lojavirtualnuvem.com.br/admin", taxa:0},
   whatsapp:{nome:"WhatsApp", url:"https://web.whatsapp.com", taxa:0}
@@ -258,7 +260,7 @@ function render(){
   $("r-lucro").textContent = brl(abertos.reduce((s,p)=>s+lucro(p),0)).replace(",00","");
 
   $("atalhos").innerHTML = Object.entries(CANAIS).slice(0,4).map(([k,c])=>
-    `<a href="${c.url}" ${c.mesmoGuia?"":'target="_blank" rel="noopener"'}>${c.rotulo||c.nome}<small>${c.sub||"pedidos / etiqueta"}</small></a>`).join("");
+    `<a href="${c.app||c.url}" ${c.app?`data-app="${c.app}" data-fallback="${c.url}"`:'target="_blank" rel="noopener"'}>${c.rotulo||c.nome}<small>${c.sub||"pedidos / etiqueta"}</small></a>`).join("");
 
   const filtros = [["abertos","Em aberto"],["hoje","Postar hoje"],["todos","Todos"],...Object.entries(CANAIS).map(([k,c])=>[k,c.nome]),["despachado","Despachados"]];
   $("filtros").innerHTML = filtros.map(([k,t])=>`<button class="chip ${filtro===k?"on":""}" data-f="${k}">${t}</button>`).join("");
@@ -299,7 +301,7 @@ function render(){
       ${p.observacao?`<div class="p-obs">${esc(p.observacao)}</div>`:""}
       <div class="etapas">${Object.entries(ETAPAS).map(([k,t])=>`<button class="etapa ${p.etapa===k?"on":""}" data-etapa="${p.id}:${k}">${t}</button>`).join("")}</div>
       <div class="p-acoes">
-        <a class="btn-abrir" href="${CANAIS[p.canal]?.url||"#"}" ${CANAIS[p.canal]?.mesmoGuia?"":'target="_blank" rel="noopener"'}>${CANAIS[p.canal]?.rotulo ? CANAIS[p.canal].rotulo+" / etiqueta" : "Abrir "+(CANAIS[p.canal]?.nome||"plataforma")+" / etiqueta"}</a>
+        <a class="btn-abrir" href="${CANAIS[p.canal]?.app||CANAIS[p.canal]?.url||"#"}" ${CANAIS[p.canal]?.app?`data-app="${CANAIS[p.canal].app}" data-fallback="${CANAIS[p.canal].url}"`:'target="_blank" rel="noopener"'}>${CANAIS[p.canal]?.rotulo ? CANAIS[p.canal].rotulo+" / etiqueta" : "Abrir "+(CANAIS[p.canal]?.nome||"plataforma")+" / etiqueta"}</a>
         <button class="btn-editar" data-editar="${p.id}">Editar</button>
       </div>
     </div>`;
@@ -409,6 +411,23 @@ $("btn-trocar-senha").onclick = ()=>{
   localStorage.removeItem(LS.senha); sessionStorage.removeItem(LS.sessao);
   fecharSheets(); mostrarLogin();
 };
+
+
+/* Abrir app (esquema) com fallback web: se o app abrir, a pagina fica oculta e cancela o fallback */
+document.addEventListener("click", e=>{
+  const a = e.target.closest("a[data-app]"); if(!a) return;
+  e.preventDefault();
+  const fallback = a.dataset.fallback;
+  let saiu = false;
+  const marcar = ()=>{ if(document.hidden) saiu = true; };
+  document.addEventListener("visibilitychange", marcar);
+  window.addEventListener("pagehide", ()=>{ saiu = true; }, {once:true});
+  window.location.href = a.dataset.app;
+  setTimeout(()=>{
+    document.removeEventListener("visibilitychange", marcar);
+    if(!saiu && !document.hidden && fallback) window.location.href = fallback;
+  }, 1600);
+});
 
 /* ---------- INÍCIO ---------- */
 if(sessionStorage.getItem(LS.sessao)) entrar(); else mostrarLogin();
