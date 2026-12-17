@@ -195,18 +195,18 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
   <button class="salvar" id="config-salvar">Salvar taxas</button>
   <button class="apagar" id="btn-exemplos-apagar">Apagar pedidos de exemplo</button>
   <button class="apagar" id="btn-trocar-senha">Trocar senha de acesso</button>
-  <p class="nota">Versão 11 · Atalhos Shopee/TikTok tentam abrir o app do vendedor; se não abrir, cai no navegador. Se algo parecer antigo, feche e abra de novo pelo link com ?v=11 no final.</p>
+  <p class="nota">Versão 12 · Atalhos Shopee/TikTok/Nuvemshop tentam abrir o app pelo link direto do toque; se não abrir, cai no navegador em pedidos. Se algo parecer antigo, feche e abra de novo pelo link com ?v=12 no final.</p>
 </div></div>
 
-<script src="config.js?v=11"></script>
+<script src="config.js?v=12"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 "use strict";
 const CANAIS = {
-  shopee:{nome:"Shopee", url:"https://seller.shopee.com.br/portal/sale/order", appUrl:"shopeebr://seller/order", taxa:20},
+  shopee:{nome:"Shopee", url:"https://seller.shopee.com.br/portal/sale/order", appUrl:"shopeebr://", taxa:20},
   mercadolivre:{nome:"Mercado Livre", url:"https://www.mercadolivre.com.br/vendas/omni/lista", mesmaGuia:true, sub:"vendas / etiqueta", reserva:"Se cair na tela do app: app > Mais > Vendas", taxa:14},
-  tiktok:{nome:"TikTok Shop", url:"https://seller-br.tiktok.com/order", appUrl:"ttseller://order", taxa:14},
-  nuvemshop:{nome:"Nuvemshop", url:"https://versatilestoree.lojavirtualnuvem.com.br/admin/v2/orders", taxa:0},
+  tiktok:{nome:"TikTok Shop", url:"https://seller-br.tiktok.com/order", appUrl:"ttseller://", taxa:14},
+  nuvemshop:{nome:"Nuvemshop", url:"https://versatilestoree.lojavirtualnuvem.com.br/admin/v2/orders", appUrl:"nuvemshop://", taxa:0},
   whatsapp:{nome:"WhatsApp", url:"https://web.whatsapp.com", taxa:0}
 };
 const TIPOS = {pronta:"Pronta entrega", personalizado:"Personalizado", revendedor:"Revendedor"};
@@ -216,22 +216,24 @@ const $ = id => document.getElementById(id);
 const brl = v => (Number(v)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const hojeISO = (add=0)=>{const d=new Date();d.setDate(d.getDate()+add);return d.toISOString().slice(0,10);};
 const uid = ()=> Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-/* Atalho app primeiro (Shopee/TikTok Seller): tenta esquema do app iOS;
-   se a página continuar visível, fallback temporizado para o navegador.
-   Se o app abrir, visibilitychange/pagehide cancela o fallback. */
-function abrirCanal(k){
-  const c = CANAIS[k]; if(!c) return;
-  if(!c.appUrl){ window.open(c.url, c.mesmaGuia?"_self":"_blank", "noopener"); return; }
-  let caiu = false;
-  const cancelar = ()=>{ caiu = true; };
+/* Atalho app primeiro: o <a href="esquema://"> do próprio toque é a
+   navegação top-level com gesto que o iOS aceita (v11 chamava por JS após
+   preventDefault e caía no navegador). Aqui só agenda o fallback: se a
+   página continuar visível, o app não abriu e vai p/ pedidos no navegador
+   na mesma guia (window.open fora do gesto é bloqueado no Safari). */
+function agendarFallback(k){
+  const c = CANAIS[k]; if(!c || !c.appUrl) return;
+  let abriu = false;
+  const cancelar = ()=>{ abriu = true; };
   document.addEventListener("visibilitychange", cancelar, {once:true});
   window.addEventListener("pagehide", cancelar, {once:true});
-  window.location.href = c.appUrl;
+  window.addEventListener("blur", cancelar, {once:true});
   setTimeout(()=>{
     document.removeEventListener("visibilitychange", cancelar);
     window.removeEventListener("pagehide", cancelar);
-    if(!caiu && !document.hidden) window.open(c.url, "_blank", "noopener");
-  }, 1400);
+    window.removeEventListener("blur", cancelar);
+    if(!abriu && !document.hidden) window.location.href = c.url;
+  }, 1800);
 }
 
 let pedidos = JSON.parse(localStorage.getItem(LS.pedidos)||"[]");
@@ -413,11 +415,8 @@ function render(){
   $("r-lucro-t").textContent = semCusto.length ? "Lucro aberto (parcial)" : "Lucro aberto";
 
   $("atalhos").innerHTML = Object.entries(CANAIS).slice(0,4).map(([k,c])=>
-    `<a href="${c.url}" data-canal="${k}" ${c.mesmaGuia?"":'target="_blank" rel="noopener"'}>${c.nome}<small>${c.sub||"pedidos / etiqueta"}</small></a>`).join("");
-  document.querySelectorAll("[data-canal]").forEach(a=>a.onclick=e=>{
-    const c = CANAIS[a.dataset.canal];
-    if(c && c.appUrl){ e.preventDefault(); abrirCanal(a.dataset.canal); }
-  });
+    `<a href="${c.appUrl||c.url}" data-canal="${k}" ${(c.mesmaGuia||c.appUrl)?"":'target="_blank" rel="noopener"'}>${c.nome}<small>${c.sub||"pedidos / etiqueta"}</small></a>`).join("");
+  document.querySelectorAll("[data-canal]").forEach(a=>a.onclick=()=>agendarFallback(a.dataset.canal));
 
   const filtros = [["abertos","Em aberto"],["hoje","Postar hoje"],["todos","Todos"],...Object.entries(CANAIS).map(([k,c])=>[k,c.nome]),["despachado","Despachados"]];
   $("filtros").innerHTML = filtros.map(([k,t])=>`<button class="chip ${filtro===k?"on":""}" data-f="${k}">${t}</button>`).join("");
@@ -459,7 +458,7 @@ function render(){
       ${p.observacao?`<div class="p-obs">${esc(p.observacao)}</div>`:""}
       <div class="etapas">${Object.entries(ETAPAS).map(([k,t])=>`<button class="etapa ${p.etapa===k?"on":""}" data-etapa="${p.id}:${k}">${t}</button>`).join("")}</div>
       <div class="p-acoes">
-        <a class="btn-abrir" href="${CANAIS[p.canal]?.url||"#"}" data-abrir="${p.canal}" ${CANAIS[p.canal]?.mesmaGuia?"":'target="_blank" rel="noopener"'}>Abrir ${CANAIS[p.canal]?.nome||"plataforma"} / etiqueta</a>
+        <a class="btn-abrir" href="${CANAIS[p.canal]?.appUrl||CANAIS[p.canal]?.url||"#"}" data-abrir="${p.canal}" ${(CANAIS[p.canal]?.mesmaGuia||CANAIS[p.canal]?.appUrl)?"":'target="_blank" rel="noopener"'}>Abrir ${CANAIS[p.canal]?.nome||"plataforma"} / etiqueta</a>
         <button class="btn-editar" data-editar="${p.id}">Editar</button>
       </div>
     </div>`;
@@ -471,10 +470,7 @@ function render(){
     p.etapa = et; p.atualizado_em = Date.now(); marcarVistos([p]); persistirPedido(p,false); render();
   });
   document.querySelectorAll("[data-editar]").forEach(b=>b.onclick=()=>{const p=pedidos.find(x=>x.id===b.dataset.editar); if(p) marcarVistos([p]); abrirForm(p);});
-  document.querySelectorAll("[data-abrir]").forEach(a=>a.onclick=e=>{
-    const c = CANAIS[a.dataset.abrir];
-    if(c && c.appUrl){ e.preventDefault(); abrirCanal(a.dataset.abrir); }
-  });
+  document.querySelectorAll("[data-abrir]").forEach(a=>a.onclick=()=>agendarFallback(a.dataset.abrir));
 }
 const esc = s => String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
