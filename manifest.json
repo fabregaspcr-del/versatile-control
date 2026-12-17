@@ -1,0 +1,9 @@
+{
+  "name": "Versatile Control",
+  "short_name": "V. Control",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#111111",
+  "theme_color": "#111111",
+  "icons": [{"src": "logo-vs-simbolo.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]
+}
