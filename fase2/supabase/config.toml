@@ -1,0 +1,7 @@
+# Versatile Control — Supabase (projeto wsjirildsbkxhfhnmcok)
+project_id = "wsjirildsbkxhfhnmcok"
+
+# Webhook Nuvemshop: quem chama é a Nuvemshop, sem JWT do Supabase.
+# Autenticação é a assinatura HMAC validada dentro da function.
+[functions.nuvemshop-webhook]
+verify_jwt = false
