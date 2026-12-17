@@ -186,10 +186,10 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
   <button class="salvar" id="config-salvar">Salvar taxas</button>
   <button class="apagar" id="btn-exemplos-apagar">Apagar pedidos de exemplo</button>
   <button class="apagar" id="btn-trocar-senha">Trocar senha de acesso</button>
-  <p class="nota">Versão 7 · Se algo parecer antigo, feche e abra de novo pelo link com ?v=7 no final.</p>
+  <p class="nota">Versão 8 · Se algo parecer antigo, feche e abra de novo pelo link com ?v=8 no final.</p>
 </div></div>
 
-<script src="config.js?v=7"></script>
+<script src="config.js?v=8"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 "use strict";
@@ -217,7 +217,7 @@ let filtro = "abertos", editando = null, tipoSel = "pronta", prazoSel = "hoje", 
 const CFG = window.VC_CONFIG || {};
 const sb = (CFG.supabaseUrl && CFG.supabaseAnonKey && window.supabase)
   ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey) : null;
-let usuario = null;
+let usuario = null, bancoErro = "";
 const noBanco = ()=> !!(sb && usuario);
 const tipoBanco = t => t==="pronta" ? "pronta_entrega" : t;
 const tipoApp = t => t==="pronta_entrega" ? "pronta" : t;
@@ -234,7 +234,8 @@ async function carregarDoBanco(){
   const [rp, rt] = await Promise.all([
     sb.from("pedidos").select("*").order("prazo_postagem",{ascending:true,nullsFirst:false}),
     sb.from("taxas_canal").select("*")]);
-  if(rp.error) throw rp.error;
+  if(rp.error){ bancoErro = rp.error.message||String(rp.error); return; }
+  bancoErro = "";
   pedidos = (rp.data||[]).map(linhaApp);
   (rt.data||[]).forEach(r=>{ if(r.canal in taxas) taxas[r.canal]=+r.taxa_percentual; });
   localStorage.setItem(LS.pedidos, JSON.stringify(pedidos));
@@ -343,7 +344,8 @@ $("btn-sair").onclick = async ()=>{
 function entrar(){
   $("tela-login").classList.add("oculto"); $("tela-app").classList.remove("oculto");
   $("nota-modo").textContent = noBanco()
-    ? "Banco conectado: pedidos salvos na nuvem, em qualquer aparelho. Etiqueta: Shopee/TikTok/Nuvemshop pelo botão Abrir; Mercado Livre pelo botão Vendas — se cair na tela do app, abra pelo app em Mais > Vendas."
+    ? (bancoErro ? "Login no banco OK, mas a tabela de pedidos ainda não foi criada ("+bancoErro+"). Por enquanto salva só neste aparelho. Etiqueta: Shopee/TikTok/Nuvemshop pelo botão Abrir; Mercado Livre pelo botão Vendas — se cair na tela do app, abra pelo app em Mais > Vendas."
+      : "Banco conectado: pedidos salvos na nuvem, em qualquer aparelho. Etiqueta: Shopee/TikTok/Nuvemshop pelo botão Abrir; Mercado Livre pelo botão Vendas — se cair na tela do app, abra pelo app em Mais > Vendas.")
     : "Modo local: banco ainda não conectado, dados só neste aparelho. Etiqueta: Shopee/TikTok/Nuvemshop pelo botão Abrir; Mercado Livre pelo botão Vendas — se cair na tela do app, abra pelo app em Mais > Vendas.";
   render();
 }
