@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111111">
 <title>Versatile Control</title>
-<link rel="manifest" href="manifest.json?v=3">
+<link rel="manifest" href="manifest.json?v=4">
 <meta http-equiv="Cache-Control" content="no-cache">
 <link rel="icon" href="logo-vs-simbolo.png">
 <link rel="apple-touch-icon" href="logo-vs-simbolo.png">
@@ -184,14 +184,14 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
   <button class="salvar" id="config-salvar">Salvar taxas</button>
   <button class="apagar" id="btn-exemplos-apagar">Apagar pedidos de exemplo</button>
   <button class="apagar" id="btn-trocar-senha">Trocar senha de acesso</button>
-  <p class="nota">Versão 3 · Se algo parecer antigo, feche e abra de novo pelo link com ?v=3 no final.</p>
+  <p class="nota">Versão 4 · Se algo parecer antigo, feche e abra de novo pelo link com ?v=4 no final.</p>
 </div></div>
 
 <script>
 "use strict";
 const CANAIS = {
   shopee:{nome:"Shopee", url:"https://seller.shopee.com.br/portal/sale/order", taxa:20},
-  mercadolivre:{nome:"Mercado Livre", url:"https://www.mercadolivre.com.br/vendas", app:"mercadolibre://", rotulo:"Abrir app Mercado Livre", sub:"vendas no app", taxa:14},
+  mercadolivre:{nome:"Mercado Livre", url:"https://www.mercadolivre.com.br/vendas", rotulo:"Vendas Mercado Livre", sub:"toque em Abrir no app", taxa:14},
   tiktok:{nome:"TikTok Shop", url:"https://seller-br.tiktok.com/order", taxa:14},
   nuvemshop:{nome:"Nuvemshop", url:"https://versatilestoree.lojavirtualnuvem.com.br/admin", taxa:0},
   whatsapp:{nome:"WhatsApp", url:"https://web.whatsapp.com", taxa:0}
@@ -413,21 +413,7 @@ $("btn-trocar-senha").onclick = ()=>{
 };
 
 
-/* Abrir app (esquema) com fallback web: se o app abrir, a pagina fica oculta e cancela o fallback */
-document.addEventListener("click", e=>{
-  const a = e.target.closest("a[data-app]"); if(!a) return;
-  e.preventDefault();
-  const fallback = a.dataset.fallback;
-  let saiu = false;
-  const marcar = ()=>{ if(document.hidden) saiu = true; };
-  document.addEventListener("visibilitychange", marcar);
-  window.addEventListener("pagehide", ()=>{ saiu = true; }, {once:true});
-  window.location.href = a.dataset.app;
-  setTimeout(()=>{
-    document.removeEventListener("visibilitychange", marcar);
-    if(!saiu && !document.hidden && fallback) window.location.href = fallback;
-  }, 1600);
-});
+
 
 /* ---------- INÍCIO ---------- */
 if(sessionStorage.getItem(LS.sessao)) entrar(); else mostrarLogin();
