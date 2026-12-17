@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111111">
 <title>Versatile Control</title>
-<link rel="manifest" href="manifest.json?v=7">
+<link rel="manifest" href="manifest.json?v=9">
 <meta http-equiv="Cache-Control" content="no-cache">
 <link rel="icon" href="logo-vs-simbolo.png">
 <link rel="apple-touch-icon" href="logo-vs-simbolo.png">
@@ -90,6 +90,14 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
 .login .erro{color:var(--vermelho);font-size:13px;margin-top:10px;min-height:18px}
 .oculto{display:none!important}
 .nota{font-size:12px;color:var(--cimento);line-height:1.6;margin-top:14px}
+.banner-novo{display:flex;align-items:center;gap:10px;background:var(--laranja);color:#1A1206;border-radius:16px;padding:14px 16px;margin:16px 0 4px;font-weight:800;box-shadow:0 8px 28px rgba(255,137,51,.35)}
+.banner-novo .dot{flex:0 0 auto;width:12px;height:12px;border-radius:50%;background:#1A1206;animation:pulsa 1.2s infinite}
+@keyframes pulsa{0%,100%{opacity:1}50%{opacity:.25}}
+.banner-novo .txt{flex:1;line-height:1.35}
+.banner-novo .txt small{display:block;font-weight:600;font-size:12px}
+.banner-novo button{flex:0 0 auto;background:#1A1206;color:var(--off);border-radius:10px;padding:10px 14px;font-weight:800}
+.selo-novo{font-size:10px;font-weight:900;color:#1A1206;background:var(--laranja);border-radius:6px;padding:3px 7px;letter-spacing:.08em}
+.pedido.novo{border-color:var(--laranja);box-shadow:0 0 0 1px var(--laranja)}
 </style>
 </head>
 <body>
@@ -121,6 +129,7 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
 </div></header>
 
 <div class="wrap">
+  <div id="banner-novo" class="banner-novo oculto"></div>
   <div class="resumo">
     <div class="box alerta"><div class="n" id="r-hoje">0</div><div class="t">Postar hoje</div></div>
     <div class="box"><div class="n" id="r-abertos">0</div><div class="t">Em aberto</div></div>
@@ -186,10 +195,10 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
   <button class="salvar" id="config-salvar">Salvar taxas</button>
   <button class="apagar" id="btn-exemplos-apagar">Apagar pedidos de exemplo</button>
   <button class="apagar" id="btn-trocar-senha">Trocar senha de acesso</button>
-  <p class="nota">Versão 8 · Se algo parecer antigo, feche e abra de novo pelo link com ?v=8 no final.</p>
+  <p class="nota">Versão 9 · Pedido novo ganha selo NOVO e aviso no topo. Se algo parecer antigo, feche e abra de novo pelo link com ?v=9 no final.</p>
 </div></div>
 
-<script src="config.js?v=8"></script>
+<script src="config.js?v=9"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 "use strict";
@@ -202,7 +211,7 @@ const CANAIS = {
 };
 const TIPOS = {pronta:"Pronta entrega", personalizado:"Personalizado", revendedor:"Revendedor"};
 const ETAPAS = {arte:"Arte", producao:"Produção", aguardando_etiqueta:"Aguardando etiqueta", separado:"Separado", despachado:"Despachado", cancelado:"Cancelado"};
-const LS = {pedidos:"vc_pedidos_v1", taxas:"vc_taxas_v1", senha:"vc_senha_hash_v1", sessao:"vc_sessao_v1"};
+const LS = {pedidos:"vc_pedidos_v1", taxas:"vc_taxas_v1", senha:"vc_senha_hash_v1", sessao:"vc_sessao_v1", vistos:"vc_vistos_v1"};
 const $ = id => document.getElementById(id);
 const brl = v => (Number(v)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const hojeISO = (add=0)=>{const d=new Date();d.setDate(d.getDate()+add);return d.toISOString().slice(0,10);};
@@ -270,6 +279,12 @@ async function apagarPedidoBanco(p){
 }
 const lucro = p => (p.valor_venda||0) - (p.custo||0) - (p.valor_venda||0)*(p.taxa||0)/100 - (p.frete||0);
 const aberto = p => !["despachado","cancelado"].includes(p.etapa);
+const vistos = new Set(JSON.parse(localStorage.getItem(LS.vistos)||"[]"));
+const salvarVistos = ()=> localStorage.setItem(LS.vistos, JSON.stringify([...vistos]));
+const DIA = 24*60*60*1000;
+const ehNovo = p => !p.exemplo && aberto(p) && ((Date.now()-(p.criado_em||0)) < DIA || !vistos.has(p.id));
+const naoVisto = p => ehNovo(p) && !vistos.has(p.id);
+function marcarVistos(lista){ lista.forEach(p=>vistos.add(p.id)); salvarVistos(); }
 
 /* ---------- LOGIN ---------- */
 async function hash(txt){
@@ -360,6 +375,17 @@ function prazoTxt(p){
 }
 function render(){
   const abertos = pedidos.filter(aberto);
+  const novos = pedidos.filter(naoVisto).sort((a,b)=>b.criado_em-a.criado_em);
+  const banner = $("banner-novo");
+  document.title = novos.length ? "("+novos.length+") Versatile Control" : "Versatile Control";
+  if(novos.length){
+    const p = novos[0];
+    const rotulo = "Novo pedido " + (CANAIS[p.canal]?.nome||p.canal) + (p.id_pedido_externo ? " #"+String(p.id_pedido_externo).replace(/^#/,"") : "");
+    banner.innerHTML = `<span class="dot"></span><span class="txt">${esc(rotulo)}<small>${novos.length>1 ? novos.length+" pedidos novos aguardando você" : esc(p.cliente||"Toque em Vi depois de conferir")}</small></span><button id="banner-vi">Vi</button>`;
+    banner.classList.remove("oculto");
+    banner.onclick = e=>{ if(e.target.id!=="banner-vi") document.getElementById("pedido-"+p.id)?.scrollIntoView({behavior:"smooth",block:"center"}); };
+    $("banner-vi").onclick = ()=>{ marcarVistos(novos); render(); };
+  } else { banner.classList.add("oculto"); banner.innerHTML=""; }
   $("r-hoje").textContent = abertos.filter(p=>p.prazo_postagem && p.prazo_postagem<=hojeISO()).length;
   $("r-abertos").textContent = abertos.length;
   $("r-lucro").textContent = brl(abertos.reduce((s,p)=>s+lucro(p),0)).replace(",00","");
@@ -387,11 +413,12 @@ function render(){
   $("lista").innerHTML = lista.map(p=>{
     const pr = prazoTxt(p), l = lucro(p);
     const urgente = aberto(p) && p.prazo_postagem && p.prazo_postagem<=hojeISO();
-    return `<div class="pedido ${urgente?"urgente":""}">
+    return `<div class="pedido ${urgente?"urgente":""} ${ehNovo(p)?"novo":""}" id="pedido-${p.id}">
       <div class="p-top">
         <span class="canal">${CANAIS[p.canal]?.nome||p.canal}</span>
         <span class="tipo">${TIPOS[p.tipo]||p.tipo}</span>
         ${p.exemplo?'<span class="exemplo">EXEMPLO</span>':""}
+        ${ehNovo(p)?'<span class="selo-novo">NOVO</span>':""}
         <span class="prazo ${pr.hoje&&aberto(p)?"hoje":""}">${aberto(p)?pr.txt:ETAPAS[p.etapa]}</span>
       </div>
       <div class="p-cliente">${esc(p.cliente)||"Cliente"}</div>
@@ -415,9 +442,9 @@ function render(){
   document.querySelectorAll("[data-etapa]").forEach(b=>b.onclick=()=>{
     const [id,et] = b.dataset.etapa.split(":");
     const p = pedidos.find(x=>x.id===id); if(!p) return;
-    p.etapa = et; p.atualizado_em = Date.now(); persistirPedido(p,false); render();
+    p.etapa = et; p.atualizado_em = Date.now(); marcarVistos([p]); persistirPedido(p,false); render();
   });
-  document.querySelectorAll("[data-editar]").forEach(b=>b.onclick=()=>abrirForm(pedidos.find(x=>x.id===b.dataset.editar)));
+  document.querySelectorAll("[data-editar]").forEach(b=>b.onclick=()=>{const p=pedidos.find(x=>x.id===b.dataset.editar); if(p) marcarVistos([p]); abrirForm(p);});
 }
 const esc = s => String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -537,6 +564,16 @@ $("btn-trocar-senha").onclick = async ()=>{
 
 
 
+
+/* Pedido automático aparece sem recarregar: confere o banco a cada 30s e ao voltar para a tela. */
+async function atualizarDoBanco(){
+  if(!noBanco() || document.hidden) return;
+  const antes = new Set(pedidos.map(p=>p.id));
+  await carregarDoBanco();
+  if(pedidos.some(p=>!antes.has(p.id)) || true) render();
+}
+setInterval(atualizarDoBanco, 30000);
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) atualizarDoBanco(); });
 
 /* ---------- INÍCIO ---------- */
 (async ()=>{
