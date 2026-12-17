@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<title>Versatile Control</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="logo-vs-simbolo.png">
+<link rel="apple-touch-icon" href="logo-vs-simbolo.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Versatile Control">
+<style>
+:root{--preto:#111;--cimento:#B7B2AC;--off:#F4F1EC;--laranja:#FF8933;--card:#1C1C1C;--linha:#2E2E2E;--verde:#4CAF7D;--vermelho:#E05A4E}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--preto);color:var(--off);min-height:100dvh}
+button{font-family:inherit;cursor:pointer;border:none}
+input,select,textarea{font-family:inherit;font-size:16px;width:100%;background:#262626;color:var(--off);border:1px solid var(--linha);border-radius:10px;padding:12px}
+label{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--cimento);display:block;margin:14px 0 6px}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px 110px}
+header{position:sticky;top:0;background:rgba(17,17,17,.96);backdrop-filter:blur(8px);z-index:20;border-bottom:1px solid var(--linha)}
+.hbar{max-width:560px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:12px}
+.hbar img{height:38px;width:auto}
+.logo-txt{line-height:1.05}
+.logo-txt b{font-size:17px;letter-spacing:.14em;font-weight:800}
+.logo-txt span{display:block;font-size:10px;letter-spacing:.34em;color:var(--cimento)}
+.hbar .sp{flex:1}
+.icon-btn{background:#262626;color:var(--off);border:1px solid var(--linha);border-radius:10px;padding:9px 12px;font-size:13px}
+.resumo{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.resumo .box{background:var(--card);border:1px solid var(--linha);border-radius:14px;padding:12px}
+.resumo .n{font-size:22px;font-weight:800}
+.resumo .t{font-size:11px;color:var(--cimento);text-transform:uppercase;letter-spacing:.05em;margin-top:2px}
+.resumo .alerta .n{color:var(--laranja)}
+.atalhos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 16px}
+.atalhos a{background:var(--card);border:1px solid var(--linha);color:var(--off);text-decoration:none;text-align:center;border-radius:12px;padding:12px 4px;font-size:12px;font-weight:700}
+.atalhos a small{display:block;color:var(--cimento);font-weight:400;font-size:10px;margin-top:3px}
+.filtros{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px;scrollbar-width:none}
+.filtros::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;background:#262626;color:var(--cimento);border:1px solid var(--linha);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600}
+.chip.on{background:var(--off);color:var(--preto);border-color:var(--off)}
+h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--cimento);margin:20px 0 10px}
+.pedido{background:var(--card);border:1px solid var(--linha);border-radius:16px;padding:14px;margin-bottom:10px}
+.pedido.urgente{border-color:var(--laranja)}
+.p-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.canal{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:#2E2E2E;border-radius:6px;padding:4px 8px}
+.tipo{font-size:11px;color:var(--cimento);border:1px solid var(--linha);border-radius:6px;padding:3px 7px}
+.exemplo{font-size:10px;font-weight:800;color:var(--preto);background:var(--laranja);border-radius:6px;padding:3px 7px;letter-spacing:.05em}
+.prazo{margin-left:auto;font-size:12px;font-weight:700;color:var(--cimento)}
+.prazo.hoje{color:var(--laranja)}
+.p-cliente{font-size:16px;font-weight:700;margin-top:10px}
+.p-id{font-size:12px;color:var(--cimento);margin-top:2px;word-break:break-all}
+.p-valores{display:flex;gap:14px;margin-top:10px;font-size:13px;color:var(--cimento);flex-wrap:wrap}
+.p-valores b{color:var(--off)}
+.lucro b{color:var(--verde)} .lucro.neg b{color:var(--vermelho)}
+.p-obs{font-size:13px;color:var(--cimento);margin-top:8px}
+.etapas{display:flex;gap:6px;overflow-x:auto;margin-top:12px;padding-bottom:2px;scrollbar-width:none}
+.etapas::-webkit-scrollbar{display:none}
+.etapa{flex:0 0 auto;font-size:12px;font-weight:700;padding:8px 11px;border-radius:999px;background:#262626;color:var(--cimento);border:1px solid var(--linha)}
+.etapa.on{background:var(--off);color:var(--preto)}
+.p-acoes{display:flex;gap:8px;margin-top:12px}
+.p-acoes a,.p-acoes button{flex:1;text-align:center;text-decoration:none;border-radius:10px;padding:11px 6px;font-size:13px;font-weight:700}
+.btn-abrir{background:var(--off);color:var(--preto)}
+.btn-editar{background:#262626;color:var(--off);border:1px solid var(--linha)}
+.vazio{text-align:center;color:var(--cimento);padding:44px 20px;border:1px dashed var(--linha);border-radius:16px;margin-top:16px;line-height:1.6}
+.vazio button{margin-top:16px;background:#262626;color:var(--off);border:1px solid var(--linha);border-radius:10px;padding:12px 18px;font-weight:700}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));background:var(--laranja);color:#1A1206;font-size:16px;font-weight:800;border-radius:999px;padding:16px 30px;box-shadow:0 8px 28px rgba(0,0,0,.55);z-index:30}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:40;display:none}
+.sheet-bg.aberto{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:92dvh;overflow-y:auto;background:#191919;border-top:1px solid var(--linha);border-radius:20px 20px 0 0;z-index:41;padding:20px 18px calc(24px + env(safe-area-inset-bottom));display:none}
+.sheet.aberto{display:block}
+.sheet .inner{max-width:560px;margin:0 auto}
+.sheet h3{font-size:18px;letter-spacing:.04em}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;background:#262626;color:var(--cimento);border:1px solid var(--linha);border-radius:10px;padding:12px 4px;font-weight:700;font-size:14px}
+.seg button.on{background:var(--off);color:var(--preto)}
+.salvar{width:100%;background:var(--laranja);color:#1A1206;font-size:16px;font-weight:800;border-radius:12px;padding:16px;margin-top:22px}
+.apagar{width:100%;background:none;color:var(--vermelho);font-weight:700;padding:14px;margin-top:6px}
+.fechar{float:right;background:#262626;color:var(--off);border-radius:10px;padding:8px 13px;font-weight:700}
+.lucro-prev{background:#222;border:1px solid var(--linha);border-radius:12px;padding:12px;margin-top:16px;font-size:14px;color:var(--cimento)}
+.lucro-prev b{color:var(--verde);font-size:17px}
+.login{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px}
+.login .box{width:100%;max-width:380px;text-align:center}
+.login img{height:84px;margin-bottom:14px}
+.login h1{font-size:22px;letter-spacing:.14em}
+.login .sub{font-size:11px;letter-spacing:.34em;color:var(--cimento);margin:4px 0 8px}
+.login p{color:var(--cimento);font-size:14px;line-height:1.55;margin:14px 0 6px}
+.login input{text-align:center;margin-top:12px}
+.login .erro{color:var(--vermelho);font-size:13px;margin-top:10px;min-height:18px}
+.oculto{display:none!important}
+.nota{font-size:12px;color:var(--cimento);line-height:1.6;margin-top:14px}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="tela-login" class="login oculto">
+  <div class="box">
+    <img src="logo-vs-simbolo.png" alt="Versatile">
+    <h1>VERSATILE</h1><div class="sub">CONTROL</div>
+    <p id="login-msg"></p>
+    <input id="login-senha" type="password" inputmode="numeric" placeholder="Senha" autocomplete="current-password">
+    <input id="login-senha2" type="password" inputmode="numeric" placeholder="Repita a senha" class="oculto" autocomplete="new-password">
+    <div class="erro" id="login-erro"></div>
+    <button class="salvar" id="login-btn">Entrar</button>
+    <p class="nota">Acesso só do Fabricio. A senha fica guardada neste aparelho.</p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="tela-app" class="oculto">
+<header><div class="hbar">
+  <img src="logo-vs-simbolo.png" alt="Versatile">
+  <div class="logo-txt"><b>VERSATILE</b><span>CONTROL</span></div>
+  <div class="sp"></div>
+  <button class="icon-btn" id="btn-config">Taxas</button>
+  <button class="icon-btn" id="btn-sair">Sair</button>
+</div></header>
+
+<div class="wrap">
+  <div class="resumo">
+    <div class="box alerta"><div class="n" id="r-hoje">0</div><div class="t">Postar hoje</div></div>
+    <div class="box"><div class="n" id="r-abertos">0</div><div class="t">Em aberto</div></div>
+    <div class="box"><div class="n" id="r-lucro">R$ 0</div><div class="t">Lucro aberto</div></div>
+  </div>
+
+  <div class="atalhos" id="atalhos"></div>
+
+  <div class="filtros" id="filtros"></div>
+  <div id="lista"></div>
+  <p class="nota">Fase 1: cadastro manual, dados guardados neste aparelho. Sem integração automática e sem nota fiscal por enquanto — a etiqueta você imprime no painel da plataforma, pelo botão Abrir.</p>
+</div>
+<button class="fab" id="btn-novo">+ Novo pedido</button>
+</div>
+
+<!-- FORM PEDIDO -->
+<div class="sheet-bg" id="bg"></div>
+<div class="sheet" id="sheet-pedido"><div class="inner">
+  <button class="fechar" data-fechar>Fechar</button>
+  <h3 id="form-titulo">Novo pedido</h3>
+  <label>Canal onde vendeu</label>
+  <select id="f-canal"></select>
+  <div class="grid2">
+    <div><label>Cliente</label><input id="f-cliente" placeholder="Nome do cliente"></div>
+    <div><label>Nº do pedido</label><input id="f-id" placeholder="ID na plataforma"></div>
+  </div>
+  <label>Tipo</label>
+  <div class="seg" id="f-tipo">
+    <button data-v="pronta">Pronta entrega</button>
+    <button data-v="personalizado">Personalizado</button>
+    <button data-v="revendedor">Revendedor</button>
+  </div>
+  <label>Etapa</label>
+  <select id="f-etapa"></select>
+  <label>Prazo de postagem</label>
+  <div class="seg" id="f-prazo-seg">
+    <button data-v="hoje">Hoje</button>
+    <button data-v="amanha">Amanhã</button>
+    <button data-v="data">Outra data</button>
+  </div>
+  <input id="f-prazo" type="date" class="oculto" style="margin-top:10px">
+  <div class="grid2">
+    <div><label>Valor da venda (R$)</label><input id="f-venda" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00"></div>
+    <div><label>Custo (R$)</label><input id="f-custo" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00"></div>
+  </div>
+  <div class="grid2">
+    <div><label>Taxa do canal (%)</label><input id="f-taxa" type="number" inputmode="decimal" step="0.1" min="0"></div>
+    <div><label>Frete que você paga (R$)</label><input id="f-frete" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00"></div>
+  </div>
+  <label>Observação</label>
+  <textarea id="f-obs" rows="2" placeholder="Grade, arte, detalhe do pedido..."></textarea>
+  <div class="lucro-prev" id="f-lucro">Lucro estimado: <b>R$ 0,00</b></div>
+  <button class="salvar" id="f-salvar">Salvar pedido</button>
+  <button class="apagar oculto" id="f-apagar">Apagar este pedido</button>
+</div></div>
+
+<!-- CONFIG TAXAS -->
+<div class="sheet" id="sheet-config"><div class="inner">
+  <button class="fechar" data-fechar>Fechar</button>
+  <h3>Taxa padrão por canal</h3>
+  <p class="nota">Usada para preencher a taxa sozinha no cadastro e calcular a sobra. Você pode ajustar em cada pedido.</p>
+  <div id="config-campos"></div>
+  <button class="salvar" id="config-salvar">Salvar taxas</button>
+  <button class="apagar" id="btn-exemplos-apagar">Apagar pedidos de exemplo</button>
+  <button class="apagar" id="btn-trocar-senha">Trocar senha de acesso</button>
+</div></div>
+
+<script>
+"use strict";
+const CANAIS = {
+  shopee:{nome:"Shopee", url:"https://seller.shopee.com.br/portal/sale/order", taxa:20},
+  mercadolivre:{nome:"Mercado Livre", url:"https://www.mercadolivre.com.br/vendas/lista", taxa:14},
+  tiktok:{nome:"TikTok Shop", url:"https://seller-br.tiktok.com/order", taxa:14},
+  nuvemshop:{nome:"Nuvemshop", url:"https://www.nuvemshop.com.br/admin/orders", taxa:0},
+  whatsapp:{nome:"WhatsApp", url:"https://web.whatsapp.com", taxa:0}
+};
+const TIPOS = {pronta:"Pronta entrega", personalizado:"Personalizado", revendedor:"Revendedor"};
+const ETAPAS = {arte:"Arte", producao:"Produção", aguardando_etiqueta:"Aguardando etiqueta", separado:"Separado", despachado:"Despachado", cancelado:"Cancelado"};
+const LS = {pedidos:"vc_pedidos_v1", taxas:"vc_taxas_v1", senha:"vc_senha_hash_v1", sessao:"vc_sessao_v1"};
+const $ = id => document.getElementById(id);
+const brl = v => (Number(v)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const hojeISO = (add=0)=>{const d=new Date();d.setDate(d.getDate()+add);return d.toISOString().slice(0,10);};
+const uid = ()=> Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+let pedidos = JSON.parse(localStorage.getItem(LS.pedidos)||"[]");
+let taxas = Object.assign(Object.fromEntries(Object.entries(CANAIS).map(([k,v])=>[k,v.taxa])), JSON.parse(localStorage.getItem(LS.taxas)||"{}"));
+let filtro = "abertos", editando = null, tipoSel = "pronta", prazoSel = "hoje";
+
+const salvarPedidos = ()=> localStorage.setItem(LS.pedidos, JSON.stringify(pedidos));
+const lucro = p => (p.valor_venda||0) - (p.custo||0) - (p.valor_venda||0)*(p.taxa||0)/100 - (p.frete||0);
+const aberto = p => !["despachado","cancelado"].includes(p.etapa);
+
+/* ---------- LOGIN (primeiro acesso cria a senha) ---------- */
+async function hash(txt){
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("versatile-control:"+txt));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+function mostrarLogin(){
+  $("tela-app").classList.add("oculto"); $("tela-login").classList.remove("oculto");
+  const primeiro = !localStorage.getItem(LS.senha);
+  $("login-msg").textContent = primeiro
+    ? "Primeiro acesso: crie a sua senha. Ela vai ser pedida toda vez que abrir o painel neste aparelho."
+    : "Digite a sua senha para abrir a fila de pedidos.";
+  $("login-senha2").classList.toggle("oculto", !primeiro);
+  $("login-btn").textContent = primeiro ? "Criar senha e entrar" : "Entrar";
+  $("login-erro").textContent = "";
+}
+$("login-btn").onclick = async ()=>{
+  const s = $("login-senha").value.trim();
+  if(s.length < 4){ $("login-erro").textContent = "Senha precisa ter pelo menos 4 números ou letras."; return; }
+  const guardada = localStorage.getItem(LS.senha);
+  if(!guardada){
+    if(s !== $("login-senha2").value.trim()){ $("login-erro").textContent = "As duas senhas não conferem."; return; }
+    localStorage.setItem(LS.senha, await hash(s));
+  } else if(await hash(s) !== guardada){
+    $("login-erro").textContent = "Senha errada. Tenta de novo."; return;
+  }
+  sessionStorage.setItem(LS.sessao,"1");
+  $("login-senha").value=""; $("login-senha2").value="";
+  entrar();
+};
+$("login-senha").addEventListener("keydown",e=>{ if(e.key==="Enter") $("login-btn").click(); });
+$("btn-sair").onclick = ()=>{ sessionStorage.removeItem(LS.sessao); mostrarLogin(); };
+function entrar(){ $("tela-login").classList.add("oculto"); $("tela-app").classList.remove("oculto"); render(); }
+
+/* ---------- RENDER ---------- */
+function prazoTxt(p){
+  if(!p.prazo_postagem) return {txt:"Sem prazo", hoje:false};
+  if(p.prazo_postagem <= hojeISO()) return {txt: p.prazo_postagem < hojeISO() ? "Atrasado" : "Postar hoje", hoje:true};
+  if(p.prazo_postagem === hojeISO(1)) return {txt:"Postar amanhã", hoje:false};
+  const [a,m,d] = p.prazo_postagem.split("-");
+  return {txt:"Postar "+d+"/"+m, hoje:false};
+}
+function render(){
+  const abertos = pedidos.filter(aberto);
+  $("r-hoje").textContent = abertos.filter(p=>p.prazo_postagem && p.prazo_postagem<=hojeISO()).length;
+  $("r-abertos").textContent = abertos.length;
+  $("r-lucro").textContent = brl(abertos.reduce((s,p)=>s+lucro(p),0)).replace(",00","");
+
+  $("atalhos").innerHTML = Object.entries(CANAIS).slice(0,4).map(([k,c])=>
+    `<a href="${c.url}" target="_blank" rel="noopener">${c.nome}<small>pedidos / etiqueta</small></a>`).join("");
+
+  const filtros = [["abertos","Em aberto"],["hoje","Postar hoje"],["todos","Todos"],...Object.entries(CANAIS).map(([k,c])=>[k,c.nome]),["despachado","Despachados"]];
+  $("filtros").innerHTML = filtros.map(([k,t])=>`<button class="chip ${filtro===k?"on":""}" data-f="${k}">${t}</button>`).join("");
+  document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{filtro=b.dataset.f;render();});
+
+  let lista = [...pedidos].sort((a,b)=>(a.prazo_postagem||"9999").localeCompare(b.prazo_postagem||"9999") || b.criado_em-a.criado_em);
+  if(filtro==="abertos") lista = lista.filter(aberto);
+  else if(filtro==="hoje") lista = lista.filter(p=>aberto(p)&&p.prazo_postagem&&p.prazo_postagem<=hojeISO());
+  else if(filtro==="despachado") lista = lista.filter(p=>p.etapa==="despachado");
+  else if(filtro!=="todos") lista = lista.filter(p=>p.canal===filtro);
+
+  if(!pedidos.length){
+    $("lista").innerHTML = `<div class="vazio">Nenhum pedido ainda.<br>Quando vender, toca em <b>+ Novo pedido</b> e cadastra em segundos.<br><button id="btn-exemplos">Ver com pedidos de exemplo</button></div>`;
+    $("btn-exemplos").onclick = carregarExemplos;
+    return;
+  }
+  if(!lista.length){ $("lista").innerHTML = `<div class="vazio">Nada aqui neste filtro.</div>`; return; }
+
+  $("lista").innerHTML = lista.map(p=>{
+    const pr = prazoTxt(p), l = lucro(p);
+    const urgente = aberto(p) && p.prazo_postagem && p.prazo_postagem<=hojeISO();
+    return `<div class="pedido ${urgente?"urgente":""}">
+      <div class="p-top">
+        <span class="canal">${CANAIS[p.canal]?.nome||p.canal}</span>
+        <span class="tipo">${TIPOS[p.tipo]||p.tipo}</span>
+        ${p.exemplo?'<span class="exemplo">EXEMPLO</span>':""}
+        <span class="prazo ${pr.hoje&&aberto(p)?"hoje":""}">${aberto(p)?pr.txt:ETAPAS[p.etapa]}</span>
+      </div>
+      <div class="p-cliente">${esc(p.cliente)||"Cliente"}</div>
+      ${p.id_pedido_externo?`<div class="p-id">Pedido ${esc(p.id_pedido_externo)}</div>`:""}
+      <div class="p-valores">
+        <span>Venda <b>${brl(p.valor_venda)}</b></span>
+        <span>Custo <b>${brl(p.custo)}</b></span>
+        <span>Taxa <b>${p.taxa||0}%</b></span>
+        ${p.frete?`<span>Frete <b>${brl(p.frete)}</b></span>`:""}
+        <span class="lucro ${l<0?"neg":""}">Sobra <b>${brl(l)}</b></span>
+      </div>
+      ${p.observacao?`<div class="p-obs">${esc(p.observacao)}</div>`:""}
+      <div class="etapas">${Object.entries(ETAPAS).map(([k,t])=>`<button class="etapa ${p.etapa===k?"on":""}" data-etapa="${p.id}:${k}">${t}</button>`).join("")}</div>
+      <div class="p-acoes">
+        <a class="btn-abrir" href="${CANAIS[p.canal]?.url||"#"}" target="_blank" rel="noopener">Abrir ${CANAIS[p.canal]?.nome||"plataforma"} / etiqueta</a>
+        <button class="btn-editar" data-editar="${p.id}">Editar</button>
+      </div>
+    </div>`;
+  }).join("");
+
+  document.querySelectorAll("[data-etapa]").forEach(b=>b.onclick=()=>{
+    const [id,et] = b.dataset.etapa.split(":");
+    const p = pedidos.find(x=>x.id===id); if(!p) return;
+    p.etapa = et; p.atualizado_em = Date.now(); salvarPedidos(); render();
+  });
+  document.querySelectorAll("[data-editar]").forEach(b=>b.onclick=()=>abrirForm(pedidos.find(x=>x.id===b.dataset.editar)));
+}
+const esc = s => String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- EXEMPLOS ---------- */
+function carregarExemplos(){
+  const base = Date.now();
+  pedidos = [
+    {id:uid(),canal:"shopee",id_pedido_externo:"EXEMPLO-001",cliente:"Cliente exemplo",tipo:"personalizado",etapa:"producao",prazo_postagem:hojeISO(),valor_venda:259.90,custo:170,taxa:taxas.shopee,frete:0,observacao:"Kit 10 dry fit personalizado — grade P2 M4 G4, arte aprovada.",exemplo:true,criado_em:base,atualizado_em:base},
+    {id:uid(),canal:"mercadolivre",id_pedido_externo:"EXEMPLO-002",cliente:"Cliente exemplo",tipo:"pronta",etapa:"aguardando_etiqueta",prazo_postagem:hojeISO(1),valor_venda:119.90,custo:72,taxa:taxas.mercadolivre,frete:0,observacao:"Kit 3 polo liso.",exemplo:true,criado_em:base,atualizado_em:base},
+    {id:uid(),canal:"tiktok",id_pedido_externo:"EXEMPLO-003",cliente:"Revendedor exemplo",tipo:"revendedor",etapa:"arte",prazo_postagem:hojeISO(2),valor_venda:44.90,custo:22,taxa:taxas.tiktok,frete:0,observacao:"Aguardando pagamento do custo para liberar despacho.",exemplo:true,criado_em:base,atualizado_em:base}
+  ];
+  salvarPedidos(); render();
+}
+
+/* ---------- FORM ---------- */
+function abrirSheet(id){ $("bg").classList.add("aberto"); $(id).classList.add("aberto"); }
+function fecharSheets(){ $("bg").classList.remove("aberto"); document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("aberto")); }
+$("bg").onclick = fecharSheets;
+document.querySelectorAll("[data-fechar]").forEach(b=>b.onclick=fecharSheets);
+
+function segInit(id, fn){ document.querySelectorAll("#"+id+" button").forEach(b=>b.onclick=()=>{fn(b.dataset.v); segPintar(id,b.dataset.v);}); }
+function segPintar(id,v){ document.querySelectorAll("#"+id+" button").forEach(b=>b.classList.toggle("on",b.dataset.v===v)); }
+segInit("f-tipo", v=>tipoSel=v);
+segInit("f-prazo-seg", v=>{ prazoSel=v; $("f-prazo").classList.toggle("oculto", v!=="data"); });
+
+function lucroPrev(){
+  const p = {valor_venda:+$("f-venda").value||0, custo:+$("f-custo").value||0, taxa:+$("f-taxa").value||0, frete:+$("f-frete").value||0};
+  $("f-lucro").innerHTML = `Lucro estimado: <b style="color:${lucro(p)<0?"var(--vermelho)":"var(--verde)"}">${brl(lucro(p))}</b> <span>(venda − custo − taxa − frete)</span>`;
+}
+["f-venda","f-custo","f-taxa","f-frete"].forEach(id=>$(id).addEventListener("input",lucroPrev));
+$("f-canal").addEventListener("change",()=>{ $("f-taxa").value = taxas[$("f-canal").value] ?? 0; lucroPrev(); });
+
+function abrirForm(p){
+  editando = p || null;
+  $("form-titulo").textContent = p ? "Editar pedido" : "Novo pedido";
+  $("f-canal").innerHTML = Object.entries(CANAIS).map(([k,c])=>`<option value="${k}">${c.nome}</option>`).join("");
+  $("f-etapa").innerHTML = Object.entries(ETAPAS).map(([k,t])=>`<option value="${k}">${t}</option>`).join("");
+  $("f-canal").value = p?.canal || "shopee";
+  $("f-cliente").value = p?.cliente || "";
+  $("f-id").value = p?.id_pedido_externo || "";
+  tipoSel = p?.tipo || "pronta"; segPintar("f-tipo", tipoSel);
+  $("f-etapa").value = p?.etapa || "aguardando_etiqueta";
+  const prazo = p?.prazo_postagem || hojeISO();
+  prazoSel = prazo===hojeISO() ? "hoje" : prazo===hojeISO(1) ? "amanha" : "data";
+  segPintar("f-prazo-seg", prazoSel);
+  $("f-prazo").value = prazo; $("f-prazo").classList.toggle("oculto", prazoSel!=="data");
+  $("f-venda").value = p?.valor_venda ?? "";
+  $("f-custo").value = p?.custo ?? "";
+  $("f-taxa").value = p?.taxa ?? (taxas[$("f-canal").value] ?? 0);
+  $("f-frete").value = p?.frete ?? "";
+  $("f-obs").value = p?.observacao || "";
+  $("f-apagar").classList.toggle("oculto", !p);
+  lucroPrev(); abrirSheet("sheet-pedido");
+}
+$("btn-novo").onclick = ()=>abrirForm(null);
+
+$("f-salvar").onclick = ()=>{
+  const canal = $("f-canal").value, idExt = $("f-id").value.trim();
+  if(idExt && pedidos.some(p=>p.canal===canal && p.id_pedido_externo===idExt && p.id!==editando?.id)){
+    alert("Já existe um pedido com esse número neste canal. Confere para não duplicar."); return;
+  }
+  const dados = {
+    canal, id_pedido_externo:idExt, cliente:$("f-cliente").value.trim(),
+    tipo:tipoSel, etapa:$("f-etapa").value,
+    prazo_postagem: prazoSel==="hoje" ? hojeISO() : prazoSel==="amanha" ? hojeISO(1) : ($("f-prazo").value || hojeISO()),
+    valor_venda:+$("f-venda").value||0, custo:+$("f-custo").value||0,
+    taxa:+$("f-taxa").value||0, frete:+$("f-frete").value||0,
+    observacao:$("f-obs").value.trim(), atualizado_em:Date.now()
+  };
+  if(editando) Object.assign(editando, dados);
+  else pedidos.unshift({id:uid(), criado_em:Date.now(), ...dados});
+  salvarPedidos(); fecharSheets(); render();
+};
+$("f-apagar").onclick = ()=>{
+  if(!editando || !confirm("Apagar este pedido?")) return;
+  pedidos = pedidos.filter(p=>p.id!==editando.id);
+  salvarPedidos(); fecharSheets(); render();
+};
+
+/* ---------- CONFIG ---------- */
+$("btn-config").onclick = ()=>{
+  $("config-campos").innerHTML = Object.entries(CANAIS).map(([k,c])=>
+    `<label>${c.nome} (%)</label><input id="cfg-${k}" type="number" inputmode="decimal" step="0.1" min="0" value="${taxas[k]??0}">`).join("");
+  abrirSheet("sheet-config");
+};
+$("config-salvar").onclick = ()=>{
+  Object.keys(CANAIS).forEach(k=>taxas[k]=+$("cfg-"+k).value||0);
+  localStorage.setItem(LS.taxas, JSON.stringify(taxas));
+  fecharSheets(); render();
+};
+$("btn-exemplos-apagar").onclick = ()=>{
+  pedidos = pedidos.filter(p=>!p.exemplo); salvarPedidos(); fecharSheets(); render();
+};
+$("btn-trocar-senha").onclick = ()=>{
+  if(!confirm("Trocar a senha? Você vai criar uma nova no próximo acesso.")) return;
+  localStorage.removeItem(LS.senha); sessionStorage.removeItem(LS.sessao);
+  fecharSheets(); mostrarLogin();
+};
+
+/* ---------- INÍCIO ---------- */
+if(sessionStorage.getItem(LS.sessao)) entrar(); else mostrarLogin();
+</script>
+</body>
+</html>
