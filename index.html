@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111111">
 <title>Versatile Control</title>
-<link rel="manifest" href="manifest.json?v=9">
+<link rel="manifest" href="manifest.json?v=10">
 <meta http-equiv="Cache-Control" content="no-cache">
 <link rel="icon" href="logo-vs-simbolo.png">
 <link rel="apple-touch-icon" href="logo-vs-simbolo.png">
@@ -133,7 +133,7 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
   <div class="resumo">
     <div class="box alerta"><div class="n" id="r-hoje">0</div><div class="t">Postar hoje</div></div>
     <div class="box"><div class="n" id="r-abertos">0</div><div class="t">Em aberto</div></div>
-    <div class="box"><div class="n" id="r-lucro">R$ 0</div><div class="t">Lucro aberto</div></div>
+    <div class="box"><div class="n" id="r-lucro">R$ 0</div><div class="t" id="r-lucro-t">Lucro aberto</div></div>
   </div>
 
   <div class="atalhos" id="atalhos"></div>
@@ -195,10 +195,10 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
   <button class="salvar" id="config-salvar">Salvar taxas</button>
   <button class="apagar" id="btn-exemplos-apagar">Apagar pedidos de exemplo</button>
   <button class="apagar" id="btn-trocar-senha">Trocar senha de acesso</button>
-  <p class="nota">Versão 9 · Pedido novo ganha selo NOVO e aviso no topo. Se algo parecer antigo, feche e abra de novo pelo link com ?v=9 no final.</p>
+  <p class="nota">Versão 10 · Pedido novo ganha selo NOVO e aviso no topo. Custo zerado mostra sobra a calcular. Se algo parecer antigo, feche e abra de novo pelo link com ?v=10 no final.</p>
 </div></div>
 
-<script src="config.js?v=9"></script>
+<script src="config.js?v=10"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 "use strict";
@@ -211,7 +211,7 @@ const CANAIS = {
 };
 const TIPOS = {pronta:"Pronta entrega", personalizado:"Personalizado", revendedor:"Revendedor"};
 const ETAPAS = {arte:"Arte", producao:"Produção", aguardando_etiqueta:"Aguardando etiqueta", separado:"Separado", despachado:"Despachado", cancelado:"Cancelado"};
-const LS = {pedidos:"vc_pedidos_v1", taxas:"vc_taxas_v1", senha:"vc_senha_hash_v1", sessao:"vc_sessao_v1", vistos:"vc_vistos_v1"};
+const LS = {pedidos:"vc_pedidos_v1", taxas:"vc_taxas_v1", senha:"vc_senha_hash_v1", sessao:"vc_sessao_v1", vistos:"vc_vistos_v2"};
 const $ = id => document.getElementById(id);
 const brl = v => (Number(v)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const hojeISO = (add=0)=>{const d=new Date();d.setDate(d.getDate()+add);return d.toISOString().slice(0,10);};
@@ -238,7 +238,7 @@ function linhaApp(r){ return {id:r.id, canal:r.canal, id_pedido_externo:r.id_ped
   cliente:r.cliente||"", tipo:tipoApp(r.tipo), etapa:r.etapa, prazo_postagem:r.prazo_postagem||"",
   valor_venda:+r.valor_venda||0, custo:+r.custo||0, taxa:+r.taxa||0, frete:+r.frete||0,
   observacao:r.observacao||"", exemplo:!!r.exemplo,
-  criado_em:new Date(r.criado_em).getTime(), atualizado_em:new Date(r.atualizado_em).getTime()}; }
+  criado_em:(r.criado_em?new Date(r.criado_em).getTime():Date.now()), atualizado_em:(r.atualizado_em?new Date(r.atualizado_em).getTime():Date.now())}; }
 async function carregarDoBanco(){
   const [rp, rt] = await Promise.all([
     sb.from("pedidos").select("*").order("prazo_postagem",{ascending:true,nullsFirst:false}),
@@ -282,9 +282,11 @@ const aberto = p => !["despachado","cancelado"].includes(p.etapa);
 const vistos = new Set(JSON.parse(localStorage.getItem(LS.vistos)||"[]"));
 const salvarVistos = ()=> localStorage.setItem(LS.vistos, JSON.stringify([...vistos]));
 const DIA = 24*60*60*1000;
-const ehNovo = p => !p.exemplo && aberto(p) && ((Date.now()-(p.criado_em||0)) < DIA || !vistos.has(p.id));
-const naoVisto = p => ehNovo(p) && !vistos.has(p.id);
-function marcarVistos(lista){ lista.forEach(p=>vistos.add(p.id)); salvarVistos(); }
+/* NOVO = pedido aberto, criado nos últimos 7 dias e ainda não visto neste aparelho.
+   vistos usa chave v2: na v10 o selo volta a sinalizar o que ainda não foi confirmado com Vi. */
+const ehNovo = p => !p.exemplo && aberto(p) && !vistos.has(String(p.id)) && (Date.now()-(p.criado_em||Date.now())) < 7*DIA;
+const naoVisto = ehNovo;
+function marcarVistos(lista){ lista.forEach(p=>vistos.add(String(p.id))); salvarVistos(); }
 
 /* ---------- LOGIN ---------- */
 async function hash(txt){
@@ -388,7 +390,10 @@ function render(){
   } else { banner.classList.add("oculto"); banner.innerHTML=""; }
   $("r-hoje").textContent = abertos.filter(p=>p.prazo_postagem && p.prazo_postagem<=hojeISO()).length;
   $("r-abertos").textContent = abertos.length;
-  $("r-lucro").textContent = brl(abertos.reduce((s,p)=>s+lucro(p),0)).replace(",00","");
+  const semCusto = abertos.filter(p=>!(+p.custo>0));
+  const comCusto = abertos.filter(p=>+p.custo>0);
+  $("r-lucro").textContent = comCusto.length ? brl(comCusto.reduce((s,p)=>s+lucro(p),0)).replace(",00","") : "a calcular";
+  $("r-lucro-t").textContent = semCusto.length ? "Lucro aberto (parcial)" : "Lucro aberto";
 
   $("atalhos").innerHTML = Object.entries(CANAIS).slice(0,4).map(([k,c])=>
     `<a href="${c.url}" ${c.mesmaGuia?"":'target="_blank" rel="noopener"'}>${c.nome}<small>${c.sub||"pedidos / etiqueta"}</small></a>`).join("");
@@ -425,10 +430,10 @@ function render(){
       ${p.id_pedido_externo?`<div class="p-id">Pedido ${esc(p.id_pedido_externo)}</div>`:""}
       <div class="p-valores">
         <span>Venda <b>${brl(p.valor_venda)}</b></span>
-        <span>Custo <b>${brl(p.custo)}</b></span>
+        <span>Custo <b>${+p.custo>0?brl(p.custo):"a preencher"}</b></span>
         <span>Taxa <b>${p.taxa||0}%</b></span>
         ${p.frete?`<span>Frete <b>${brl(p.frete)}</b></span>`:""}
-        <span class="lucro ${l<0?"neg":""}">Sobra <b>${brl(l)}</b></span>
+        ${+p.custo>0?`<span class="lucro ${l<0?"neg":""}">Sobra <b>${brl(l)}</b></span>`:`<span>Sobra <b>a calcular</b></span>`}
       </div>
       ${p.observacao?`<div class="p-obs">${esc(p.observacao)}</div>`:""}
       <div class="etapas">${Object.entries(ETAPAS).map(([k,t])=>`<button class="etapa ${p.etapa===k?"on":""}" data-etapa="${p.id}:${k}">${t}</button>`).join("")}</div>
@@ -472,7 +477,9 @@ segInit("f-prazo-seg", v=>{ prazoSel=v; $("f-prazo").classList.toggle("oculto", 
 
 function lucroPrev(){
   const p = {valor_venda:+$("f-venda").value||0, custo:+$("f-custo").value||0, taxa:+$("f-taxa").value||0, frete:+$("f-frete").value||0};
-  $("f-lucro").innerHTML = `Lucro estimado: <b style="color:${lucro(p)<0?"var(--vermelho)":"var(--verde)"}">${brl(lucro(p))}</b> <span>(venda − custo − taxa − frete)</span>`;
+  $("f-lucro").innerHTML = p.custo>0
+    ? `Lucro estimado: <b style="color:${lucro(p)<0?"var(--vermelho)":"var(--verde)"}">${brl(lucro(p))}</b> <span>(venda − custo − taxa − frete)</span>`
+    : `Sobra <b style="color:var(--cimento)">a calcular</b> <span>— preencha o custo para ver o lucro</span>`;
 }
 ["f-venda","f-custo","f-taxa","f-frete"].forEach(id=>$(id).addEventListener("input",lucroPrev));
 $("f-canal").addEventListener("change",()=>{ $("f-taxa").value = taxas[$("f-canal").value] ?? 0; lucroPrev(); });
