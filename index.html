@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111111">
 <title>Versatile Control</title>
-<link rel="manifest" href="manifest.json?v=5">
+<link rel="manifest" href="manifest.json?v=6">
 <meta http-equiv="Cache-Control" content="no-cache">
 <link rel="icon" href="logo-vs-simbolo.png">
 <link rel="apple-touch-icon" href="logo-vs-simbolo.png">
@@ -129,7 +129,7 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
 
   <div class="filtros" id="filtros"></div>
   <div id="lista"></div>
-  <p class="nota">Fase 1: cadastro manual, dados guardados neste aparelho. Sem integração automática e sem nota fiscal por enquanto — a etiqueta você imprime na plataforma: Shopee pelo botão Abrir; Mercado Livre pelo app, em Mais > Vendas.</p>
+  <p class="nota">Fase 1: cadastro manual, dados guardados neste aparelho. Sem integração automática e sem nota fiscal por enquanto — a etiqueta você imprime na plataforma: Shopee pelo botão Abrir; Mercado Livre pelo botão Vendas; se cair na tela do app, abra pelo app em Mais > Vendas.</p>
 </div>
 <button class="fab" id="btn-novo">+ Novo pedido</button>
 </div>
@@ -184,14 +184,14 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
   <button class="salvar" id="config-salvar">Salvar taxas</button>
   <button class="apagar" id="btn-exemplos-apagar">Apagar pedidos de exemplo</button>
   <button class="apagar" id="btn-trocar-senha">Trocar senha de acesso</button>
-  <p class="nota">Versão 5 · Se algo parecer antigo, feche e abra de novo pelo link com ?v=5 no final.</p>
+  <p class="nota">Versão 6 · Se algo parecer antigo, feche e abra de novo pelo link com ?v=6 no final.</p>
 </div></div>
 
 <script>
 "use strict";
 const CANAIS = {
   shopee:{nome:"Shopee", url:"https://seller.shopee.com.br/portal/sale/order", taxa:20},
-  mercadolivre:{nome:"Mercado Livre", instrucao:true, rotulo:"Mercado Livre: abrir pelo app", sub:"Mais > Vendas > etiqueta", taxa:14},
+  mercadolivre:{nome:"Mercado Livre", url:"https://www.mercadolivre.com.br/vendas/omni/lista", mesmaGuia:true, sub:"vendas / etiqueta", reserva:"Se cair na tela do app: app > Mais > Vendas", taxa:14},
   tiktok:{nome:"TikTok Shop", url:"https://seller-br.tiktok.com/order", taxa:14},
   nuvemshop:{nome:"Nuvemshop", url:"https://versatilestoree.lojavirtualnuvem.com.br/admin/v2/orders", taxa:0},
   whatsapp:{nome:"WhatsApp", url:"https://web.whatsapp.com", taxa:0}
@@ -260,9 +260,7 @@ function render(){
   $("r-lucro").textContent = brl(abertos.reduce((s,p)=>s+lucro(p),0)).replace(",00","");
 
   $("atalhos").innerHTML = Object.entries(CANAIS).slice(0,4).map(([k,c])=>
-    c.instrucao
-      ? `<div class="instrucao">${c.rotulo}<small>${c.sub}</small></div>`
-      : `<a href="${c.url}" target="_blank" rel="noopener">${c.nome}<small>pedidos / etiqueta</small></a>`).join("");
+    `<a href="${c.url}" ${c.mesmaGuia?"":'target="_blank" rel="noopener"'}>${c.nome}<small>${c.sub||"pedidos / etiqueta"}</small></a>`).join("");
 
   const filtros = [["abertos","Em aberto"],["hoje","Postar hoje"],["todos","Todos"],...Object.entries(CANAIS).map(([k,c])=>[k,c.nome]),["despachado","Despachados"]];
   $("filtros").innerHTML = filtros.map(([k,t])=>`<button class="chip ${filtro===k?"on":""}" data-f="${k}">${t}</button>`).join("");
@@ -303,9 +301,7 @@ function render(){
       ${p.observacao?`<div class="p-obs">${esc(p.observacao)}</div>`:""}
       <div class="etapas">${Object.entries(ETAPAS).map(([k,t])=>`<button class="etapa ${p.etapa===k?"on":""}" data-etapa="${p.id}:${k}">${t}</button>`).join("")}</div>
       <div class="p-acoes">
-        ${CANAIS[p.canal]?.instrucao
-          ? `<span class="btn-abrir">${CANAIS[p.canal].rotulo} &gt; Mais &gt; Vendas</span>`
-          : `<a class="btn-abrir" href="${CANAIS[p.canal]?.url||"#"}" target="_blank" rel="noopener">Abrir ${CANAIS[p.canal]?.nome||"plataforma"} / etiqueta</a>`}
+        <a class="btn-abrir" href="${CANAIS[p.canal]?.url||"#"}" ${CANAIS[p.canal]?.mesmaGuia?"":'target="_blank" rel="noopener"'}>Abrir ${CANAIS[p.canal]?.nome||"plataforma"} / etiqueta</a>
         <button class="btn-editar" data-editar="${p.id}">Editar</button>
       </div>
     </div>`;

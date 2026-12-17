@@ -1,7 +1,7 @@
 {
   "name": "Versatile Control",
   "short_name": "V. Control",
-  "start_url": "./?v=5",
+  "start_url": "./?v=6",
   "display": "standalone",
   "background_color": "#111111",
   "theme_color": "#111111",
@@ -13,5 +13,5 @@
       "purpose": "any"
     }
   ],
-  "id": "./?v=5"
+  "id": "./?v=6"
 }
