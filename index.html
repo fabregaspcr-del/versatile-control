@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111111">
 <title>Versatile Control</title>
-<link rel="manifest" href="manifest.json?v=6">
+<link rel="manifest" href="manifest.json?v=7">
 <meta http-equiv="Cache-Control" content="no-cache">
 <link rel="icon" href="logo-vs-simbolo.png">
 <link rel="apple-touch-icon" href="logo-vs-simbolo.png">
@@ -100,11 +100,13 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
     <img src="logo-vs-simbolo.png" alt="Versatile">
     <h1>VERSATILE</h1><div class="sub">CONTROL</div>
     <p id="login-msg"></p>
-    <input id="login-senha" type="password" inputmode="numeric" placeholder="Senha" autocomplete="current-password">
-    <input id="login-senha2" type="password" inputmode="numeric" placeholder="Repita a senha" class="oculto" autocomplete="new-password">
+    <input id="login-email" type="email" placeholder="E-mail" autocomplete="email" class="oculto">
+    <input id="login-senha" type="password" placeholder="Senha" autocomplete="current-password">
+    <input id="login-senha2" type="password" placeholder="Repita a senha" class="oculto" autocomplete="new-password">
     <div class="erro" id="login-erro"></div>
     <button class="salvar" id="login-btn">Entrar</button>
-    <p class="nota">Acesso só do Fabricio. A senha fica guardada neste aparelho.</p>
+    <button class="apagar oculto" id="login-alternar">Ainda não tenho conta — criar</button>
+    <p class="nota" id="login-nota"></p>
   </div>
 </div>
 
@@ -129,7 +131,7 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
 
   <div class="filtros" id="filtros"></div>
   <div id="lista"></div>
-  <p class="nota">Fase 1: cadastro manual, dados guardados neste aparelho. Sem integração automática e sem nota fiscal por enquanto — a etiqueta você imprime na plataforma: Shopee pelo botão Abrir; Mercado Livre pelo botão Vendas; se cair na tela do app, abra pelo app em Mais > Vendas.</p>
+  <p class="nota" id="nota-modo"></p>
 </div>
 <button class="fab" id="btn-novo">+ Novo pedido</button>
 </div>
@@ -184,9 +186,11 @@ h2.sec{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--
   <button class="salvar" id="config-salvar">Salvar taxas</button>
   <button class="apagar" id="btn-exemplos-apagar">Apagar pedidos de exemplo</button>
   <button class="apagar" id="btn-trocar-senha">Trocar senha de acesso</button>
-  <p class="nota">Versão 6 · Se algo parecer antigo, feche e abra de novo pelo link com ?v=6 no final.</p>
+  <p class="nota">Versão 7 · Se algo parecer antigo, feche e abra de novo pelo link com ?v=7 no final.</p>
 </div></div>
 
+<script src="config.js?v=7"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 "use strict";
 const CANAIS = {
@@ -206,30 +210,120 @@ const uid = ()=> Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
 let pedidos = JSON.parse(localStorage.getItem(LS.pedidos)||"[]");
 let taxas = Object.assign(Object.fromEntries(Object.entries(CANAIS).map(([k,v])=>[k,v.taxa])), JSON.parse(localStorage.getItem(LS.taxas)||"{}"));
-let filtro = "abertos", editando = null, tipoSel = "pronta", prazoSel = "hoje";
+let filtro = "abertos", editando = null, tipoSel = "pronta", prazoSel = "hoje", criandoConta = false;
 
+/* Banco real (Supabase/Lovable Cloud) quando config.js estiver preenchido.
+   Sem config: modo local neste aparelho, igual à v6, com aviso claro na tela. */
+const CFG = window.VC_CONFIG || {};
+const sb = (CFG.supabaseUrl && CFG.supabaseAnonKey && window.supabase)
+  ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey) : null;
+let usuario = null;
+const noBanco = ()=> !!(sb && usuario);
+const tipoBanco = t => t==="pronta" ? "pronta_entrega" : t;
+const tipoApp = t => t==="pronta_entrega" ? "pronta" : t;
+function linhaBanco(p){ return {owner_id:usuario.id, canal:p.canal, id_pedido_externo:p.id_pedido_externo||"",
+  cliente:p.cliente||null, tipo:tipoBanco(p.tipo), etapa:p.etapa, prazo_postagem:p.prazo_postagem||null,
+  valor_venda:p.valor_venda||0, custo:p.custo||0, taxa:p.taxa||0, frete:p.frete||0,
+  observacao:p.observacao||null, exemplo:!!p.exemplo}; }
+function linhaApp(r){ return {id:r.id, canal:r.canal, id_pedido_externo:r.id_pedido_externo||"",
+  cliente:r.cliente||"", tipo:tipoApp(r.tipo), etapa:r.etapa, prazo_postagem:r.prazo_postagem||"",
+  valor_venda:+r.valor_venda||0, custo:+r.custo||0, taxa:+r.taxa||0, frete:+r.frete||0,
+  observacao:r.observacao||"", exemplo:!!r.exemplo,
+  criado_em:new Date(r.criado_em).getTime(), atualizado_em:new Date(r.atualizado_em).getTime()}; }
+async function carregarDoBanco(){
+  const [rp, rt] = await Promise.all([
+    sb.from("pedidos").select("*").order("prazo_postagem",{ascending:true,nullsFirst:false}),
+    sb.from("taxas_canal").select("*")]);
+  if(rp.error) throw rp.error;
+  pedidos = (rp.data||[]).map(linhaApp);
+  (rt.data||[]).forEach(r=>{ if(r.canal in taxas) taxas[r.canal]=+r.taxa_percentual; });
+  localStorage.setItem(LS.pedidos, JSON.stringify(pedidos));
+  localStorage.setItem(LS.taxas, JSON.stringify(taxas));
+}
+async function importarLocalSeVazio(){
+  if(pedidos.length || !JSON.parse(localStorage.getItem(LS.pedidos)||"[]").length) return;
+  const locais = JSON.parse(localStorage.getItem(LS.pedidos)||"[]").filter(x=>!x.exemplo);
+  if(!locais.length) return;
+  const {error} = await sb.from("pedidos").insert(locais.map(linhaBanco));
+  if(!error) await carregarDoBanco();
+}
 const salvarPedidos = ()=> localStorage.setItem(LS.pedidos, JSON.stringify(pedidos));
+async function persistirPedido(p, novo){
+  salvarPedidos();
+  if(!noBanco()) return;
+  try{
+    if(novo){
+      const {data,error} = await sb.from("pedidos").insert(linhaBanco(p)).select().single();
+      if(error) throw error; Object.assign(p, linhaApp(data));
+    } else {
+      const {error} = await sb.from("pedidos").update(linhaBanco(p)).eq("id",p.id);
+      if(error) throw error;
+    }
+    salvarPedidos();
+  }catch(e){ alert("Salvou neste aparelho, mas o banco recusou: "+(e.message||e)); }
+}
+async function apagarPedidoBanco(p){
+  if(!noBanco()) return;
+  const {error} = await sb.from("pedidos").delete().eq("id",p.id);
+  if(error) alert("Apagou neste aparelho, mas o banco recusou: "+error.message);
+}
 const lucro = p => (p.valor_venda||0) - (p.custo||0) - (p.valor_venda||0)*(p.taxa||0)/100 - (p.frete||0);
 const aberto = p => !["despachado","cancelado"].includes(p.etapa);
 
-/* ---------- LOGIN (primeiro acesso cria a senha) ---------- */
+/* ---------- LOGIN ---------- */
 async function hash(txt){
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("versatile-control:"+txt));
   return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
 }
 function mostrarLogin(){
   $("tela-app").classList.add("oculto"); $("tela-login").classList.remove("oculto");
-  const primeiro = !localStorage.getItem(LS.senha);
-  $("login-msg").textContent = primeiro
-    ? "Primeiro acesso: crie a sua senha. Ela vai ser pedida toda vez que abrir o painel neste aparelho."
-    : "Digite a sua senha para abrir a fila de pedidos.";
-  $("login-senha2").classList.toggle("oculto", !primeiro);
-  $("login-btn").textContent = primeiro ? "Criar senha e entrar" : "Entrar";
   $("login-erro").textContent = "";
+  if(sb){
+    $("login-email").classList.remove("oculto");
+    $("login-alternar").classList.remove("oculto");
+    $("login-senha2").classList.toggle("oculto", !criandoConta);
+    $("login-msg").textContent = criandoConta
+      ? "Crie sua conta com e-mail e senha. Seus pedidos ficam no banco, em qualquer aparelho."
+      : "Entre com e-mail e senha. Seus pedidos ficam no banco, em qualquer aparelho.";
+    $("login-btn").textContent = criandoConta ? "Criar conta e entrar" : "Entrar";
+    $("login-alternar").textContent = criandoConta ? "Já tenho conta — entrar" : "Ainda não tenho conta — criar";
+    $("login-nota").textContent = "Acesso só do Fabricio. Banco conectado.";
+  } else {
+    const primeiro = !localStorage.getItem(LS.senha);
+    $("login-msg").textContent = primeiro
+      ? "Primeiro acesso: crie a sua senha. Ela vai ser pedida toda vez que abrir o painel neste aparelho."
+      : "Digite a sua senha para abrir a fila de pedidos.";
+    $("login-senha2").classList.toggle("oculto", !primeiro);
+    $("login-btn").textContent = primeiro ? "Criar senha e entrar" : "Entrar";
+    $("login-nota").textContent = "Modo local: banco ainda não conectado, dados só neste aparelho.";
+  }
 }
+$("login-alternar").onclick = ()=>{ criandoConta=!criandoConta; mostrarLogin(); };
 $("login-btn").onclick = async ()=>{
   const s = $("login-senha").value.trim();
   if(s.length < 4){ $("login-erro").textContent = "Senha precisa ter pelo menos 4 números ou letras."; return; }
+  if(sb){
+    const email = $("login-email").value.trim();
+    if(!email.includes("@")){ $("login-erro").textContent = "Digite seu e-mail."; return; }
+    $("login-btn").disabled = true;
+    try{
+      if(criandoConta){
+        if(s !== $("login-senha2").value.trim()) throw new Error("As duas senhas não conferem.");
+        const {data,error} = await sb.auth.signUp({email, password:s});
+        if(error) throw error;
+        if(!data.session){ $("login-erro").textContent = "Conta criada. Confirme o e-mail que chegou e depois entre."; criandoConta=false; mostrarLogin(); return; }
+        usuario = data.user;
+      } else {
+        const {data,error} = await sb.auth.signInWithPassword({email, password:s});
+        if(error) throw error;
+        usuario = data.user;
+      }
+      await carregarDoBanco(); await importarLocalSeVazio();
+    }catch(e){ $("login-erro").textContent = e.message||String(e); return; }
+    finally{ $("login-btn").disabled = false; }
+    $("login-senha").value=""; $("login-senha2").value="";
+    entrar(); return;
+  }
   const guardada = localStorage.getItem(LS.senha);
   if(!guardada){
     if(s !== $("login-senha2").value.trim()){ $("login-erro").textContent = "As duas senhas não conferem."; return; }
@@ -242,8 +336,17 @@ $("login-btn").onclick = async ()=>{
   entrar();
 };
 $("login-senha").addEventListener("keydown",e=>{ if(e.key==="Enter") $("login-btn").click(); });
-$("btn-sair").onclick = ()=>{ sessionStorage.removeItem(LS.sessao); mostrarLogin(); };
-function entrar(){ $("tela-login").classList.add("oculto"); $("tela-app").classList.remove("oculto"); render(); }
+$("btn-sair").onclick = async ()=>{
+  if(sb) await sb.auth.signOut();
+  usuario = null; sessionStorage.removeItem(LS.sessao); mostrarLogin();
+};
+function entrar(){
+  $("tela-login").classList.add("oculto"); $("tela-app").classList.remove("oculto");
+  $("nota-modo").textContent = noBanco()
+    ? "Banco conectado: pedidos salvos na nuvem, em qualquer aparelho. Etiqueta: Shopee/TikTok/Nuvemshop pelo botão Abrir; Mercado Livre pelo botão Vendas — se cair na tela do app, abra pelo app em Mais > Vendas."
+    : "Modo local: banco ainda não conectado, dados só neste aparelho. Etiqueta: Shopee/TikTok/Nuvemshop pelo botão Abrir; Mercado Livre pelo botão Vendas — se cair na tela do app, abra pelo app em Mais > Vendas.";
+  render();
+}
 
 /* ---------- RENDER ---------- */
 function prazoTxt(p){
@@ -310,7 +413,7 @@ function render(){
   document.querySelectorAll("[data-etapa]").forEach(b=>b.onclick=()=>{
     const [id,et] = b.dataset.etapa.split(":");
     const p = pedidos.find(x=>x.id===id); if(!p) return;
-    p.etapa = et; p.atualizado_em = Date.now(); salvarPedidos(); render();
+    p.etapa = et; p.atualizado_em = Date.now(); persistirPedido(p,false); render();
   });
   document.querySelectorAll("[data-editar]").forEach(b=>b.onclick=()=>abrirForm(pedidos.find(x=>x.id===b.dataset.editar)));
 }
@@ -324,7 +427,7 @@ function carregarExemplos(){
     {id:uid(),canal:"mercadolivre",id_pedido_externo:"EXEMPLO-002",cliente:"Cliente exemplo",tipo:"pronta",etapa:"aguardando_etiqueta",prazo_postagem:hojeISO(1),valor_venda:119.90,custo:72,taxa:taxas.mercadolivre,frete:0,observacao:"Kit 3 polo liso.",exemplo:true,criado_em:base,atualizado_em:base},
     {id:uid(),canal:"tiktok",id_pedido_externo:"EXEMPLO-003",cliente:"Revendedor exemplo",tipo:"revendedor",etapa:"arte",prazo_postagem:hojeISO(2),valor_venda:44.90,custo:22,taxa:taxas.tiktok,frete:0,observacao:"Aguardando pagamento do custo para liberar despacho.",exemplo:true,criado_em:base,atualizado_em:base}
   ];
-  salvarPedidos(); render();
+  salvarPedidos(); if(noBanco()) pedidos.forEach(p=>persistirPedido(p,true).then(render)); render();
 }
 
 /* ---------- FORM ---------- */
@@ -382,14 +485,17 @@ $("f-salvar").onclick = ()=>{
     taxa:+$("f-taxa").value||0, frete:+$("f-frete").value||0,
     observacao:$("f-obs").value.trim(), atualizado_em:Date.now()
   };
-  if(editando) Object.assign(editando, dados);
-  else pedidos.unshift({id:uid(), criado_em:Date.now(), ...dados});
-  salvarPedidos(); fecharSheets(); render();
+  let alvo;
+  if(editando){ Object.assign(editando, dados); alvo = editando; }
+  else { alvo = {id:uid(), criado_em:Date.now(), ...dados}; pedidos.unshift(alvo); }
+  persistirPedido(alvo, !editando).then(render);
+  fecharSheets(); render();
 };
 $("f-apagar").onclick = ()=>{
   if(!editando || !confirm("Apagar este pedido?")) return;
-  pedidos = pedidos.filter(p=>p.id!==editando.id);
-  salvarPedidos(); fecharSheets(); render();
+  const alvo = editando;
+  pedidos = pedidos.filter(p=>p.id!==alvo.id);
+  salvarPedidos(); apagarPedidoBanco(alvo); fecharSheets(); render();
 };
 
 /* ---------- CONFIG ---------- */
@@ -398,15 +504,30 @@ $("btn-config").onclick = ()=>{
     `<label>${c.nome} (%)</label><input id="cfg-${k}" type="number" inputmode="decimal" step="0.1" min="0" value="${taxas[k]??0}">`).join("");
   abrirSheet("sheet-config");
 };
-$("config-salvar").onclick = ()=>{
+$("config-salvar").onclick = async ()=>{
   Object.keys(CANAIS).forEach(k=>taxas[k]=+$("cfg-"+k).value||0);
   localStorage.setItem(LS.taxas, JSON.stringify(taxas));
+  if(noBanco()){
+    const linhas = Object.keys(CANAIS).map(k=>({owner_id:usuario.id, canal:k, taxa_percentual:taxas[k]}));
+    const {error} = await sb.from("taxas_canal").upsert(linhas);
+    if(error) alert("Taxas salvas neste aparelho, mas o banco recusou: "+error.message);
+  }
   fecharSheets(); render();
 };
-$("btn-exemplos-apagar").onclick = ()=>{
-  pedidos = pedidos.filter(p=>!p.exemplo); salvarPedidos(); fecharSheets(); render();
+$("btn-exemplos-apagar").onclick = async ()=>{
+  const ex = pedidos.filter(p=>p.exemplo);
+  pedidos = pedidos.filter(p=>!p.exemplo); salvarPedidos();
+  if(noBanco() && ex.length) await sb.from("pedidos").delete().in("id", ex.map(p=>p.id));
+  fecharSheets(); render();
 };
-$("btn-trocar-senha").onclick = ()=>{
+$("btn-trocar-senha").onclick = async ()=>{
+  if(noBanco()){
+    const nova = prompt("Nova senha da conta (mínimo 6 caracteres):");
+    if(!nova) return;
+    const {error} = await sb.auth.updateUser({password:nova});
+    alert(error ? "Não trocou: "+error.message : "Senha trocada.");
+    return;
+  }
   if(!confirm("Trocar a senha? Você vai criar uma nova no próximo acesso.")) return;
   localStorage.removeItem(LS.senha); sessionStorage.removeItem(LS.sessao);
   fecharSheets(); mostrarLogin();
@@ -416,7 +537,16 @@ $("btn-trocar-senha").onclick = ()=>{
 
 
 /* ---------- INÍCIO ---------- */
-if(sessionStorage.getItem(LS.sessao)) entrar(); else mostrarLogin();
+(async ()=>{
+  if(sb){
+    const {data} = await sb.auth.getSession();
+    if(data.session){ usuario = data.session.user;
+      try{ await carregarDoBanco(); await importarLocalSeVazio(); entrar(); return; }catch(e){}
+    }
+    mostrarLogin(); return;
+  }
+  if(sessionStorage.getItem(LS.sessao)) entrar(); else mostrarLogin();
+})();
 </script>
 </body>
 </html>

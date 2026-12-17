@@ -33,3 +33,23 @@ Não prometer automático antes de aprovação + teste com pedido real.
 1. ML: aguardar aprovação (nada a fazer; conferir DevCenter se pedir algo).
 2. Shopee: confirmar 1 pedido últimos 30 dias ou fazer primeira venda; autorizar app com login da loja + código celular.
 3. TikTok: confirmar Account Manager / autorizar no Partner Center com login proprietário.
+
+## Banco + login reais (v7, 2026-12-17)
+Código completo e publicado: `app/index.html` v7 + `app/config.js`, `schema.sql`
+com `owner_id`, RLS por usuário, trigger de perfil/taxas padrão, anti-duplicado
+canal+nº externo. Com `config.js` preenchido: login e-mail/senha (cadastro/entrar),
+fila e taxas lendo/gravando no banco, importação dos pedidos locais não-exemplo
+na primeira entrada, troca de senha da conta. Sem config: modo local v6 com aviso
+claro na tela (fallback, nada quebra).
+
+Falta só conectar o projeto (exige navegador/login, Lovable conector not_connected):
+1. Lovable: importar repo fabregaspcr-del/versatile-control (ou criar projeto e
+   conectar GitHub) e ativar Lovable Cloud — OU supabase.com: New project (free).
+2. SQL Editor: colar e rodar `fase2/schema.sql` inteiro.
+3. Authentication: manter e-mail/senha; desligar confirmação de e-mail se quiser
+   entrar direto no cadastro (ou confirmar pelo e-mail).
+4. Copiar Project URL + anon key para `app/config.js` (anon é pública, RLS protege;
+   service_role nunca no navegador/repo) e publicar.
+5. Abrir ?v=7, criar conta, cadastrar pedido teste, abrir em outro aparelho e
+   conferir que caiu lá. Depois conectar ML quando a aplicação aprovar
+   (Client ID/Secret só nos Secrets do servidor).
